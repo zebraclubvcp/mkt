@@ -415,6 +415,13 @@ details.sec:not([open]) > .sec-h { border-bottom: 0; }
 /* que el panel nunca sea más ancho que la pantalla: los botones del pie bajan de línea en vez de empujar hacia afuera */
 .scrim.drawer .sheet { grid-template-columns: minmax(0, 1fr); }
 .scrim.drawer .d-body, .scrim.drawer .d-foot, .form > * { min-width: 0; }
+/* Ficha de tarea: letra más grande (16px evita el zoom del iPhone al tocar un campo), textos que crecen solos y más ancha en escritorio. */
+.ficha-tarea .field label { font-size: 13px; }
+.ficha-tarea input, .ficha-tarea select, .ficha-tarea textarea, .ficha-tarea .cm-add textarea { font-size: 16px; }
+.ficha-tarea .field textarea, .ficha-tarea .cm-add textarea { resize: none; overflow: hidden; }
+.ficha-tarea #tt-contenido { min-height: 165px; }
+.ficha-tarea .fila2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (min-width: 901px) { .scrim.drawer .sheet.ficha-tarea { width: min(720px, 100%); } }
 .sheet-foot .right { flex-wrap: wrap; justify-content: flex-end; }
 /* hoja de ruta */
 .proy-avs { margin-left: auto; display: inline-flex; }
@@ -2888,7 +2895,7 @@ function escModal(e) { if (e.key === 'Escape') cerrarModal(); }
 function modal(titulo, cuerpo, pie, opts = {}) {
   const scrim = opts.panel
     ? h('div', { class: 'scrim drawer', onclick: (e) => { if (e.target === scrim) cerrarModal(); } },
-        h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo },
+        h('div', { class: 'sheet' + (opts.clase ? ' ' + opts.clase : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo },
           h('div', { class: 'd-head' }, opts.cabeza || null, h('h2', {}, titulo), h('button', { class: 'd-x', 'aria-label': 'Cerrar', onclick: cerrarModal }, '×')),
           h('div', { class: 'd-body' }, cuerpo), h('div', { class: 'd-foot' }, pie)))
     : h('div', { class: 'scrim', onclick: (e) => { if (e.target === scrim) cerrarModal(); } },
@@ -2907,6 +2914,16 @@ function chipSel(id, opciones, valor, dis, alCambiar) {
   Object.defineProperty(el, 'value', { get: () => v, set: (x) => { v = x; pintar(); } });
   pintar();
   return el;
+}
+/* Desplegable que conserva un valor viejo que ya no está en la lista (así guardar no lo borra). */
+const selConViejo = (id, opciones, valor, dis) => sel(id, valor && !opciones.some(([v]) => v === valor) ? [...opciones, [valor, valor]] : opciones, valor, dis);
+/* Textarea que crece con el texto: sin scroll interno. Recalcula al escribir y si cambia el ancho. */
+function autoAltura(ta) {
+  const ajustar = () => { if (!ta.isConnected) return; ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + ta.offsetHeight - ta.clientHeight) + 'px'; };
+  ta.addEventListener('input', ajustar);
+  let ancho = 0;
+  new ResizeObserver(([e]) => { const w = e.contentRect.width; if (w && w !== ancho) { ancho = w; requestAnimationFrame(ajustar); } }).observe(ta);
+  return ajustar;
 }
 const sel = (id, opciones, valor, dis) => { const s = h('select', { id, disabled: dis || null }, ...opciones.map(([v, l]) => h('option', { value: v }, l))); s.value = valor; return s; };
 
@@ -3019,7 +3036,7 @@ function conversacion(x) {
     let waPara = [...new Set(pend ? [aQuien] : otros)].filter((id) => id && id !== ui.yo);
     if (!waPara.length && !pend) waPara = quienPidio(x);
     if (waPara.length) setTimeout(() => ofrecerWa({ o: x, ev: { ts: Date.now(), autor: ui.yo, tipo: pend ? 'pendiente' : 'comentario', para: waPara, txt } }, 20000), 0);
-    ta.value = ''; chk.checked = false; paraWrap.hidden = true;
+    ta.value = ''; ta.style.height = ''; chk.checked = false; paraWrap.hidden = true;
     render(); toast(pend ? 'Listo: quedó pendiente para ' + nombre1(aQuien) : 'Comentario enviado');
   } }, 'Enviar');
   const bloque = h('div', { class: 'full field' },
@@ -3048,15 +3065,15 @@ function abrirTarea(t, base, op) {
   const estadosPermitidos = admin ? ESTADOS.filter((e) => e.id !== 'asignar' || x.estado === 'asignar') : ESTADOS.filter((e) => ['pedido', 'proceso', 'revision'].includes(e.id) || e.id === x.estado);
   const f = {
     titulo: h('input', { id: 'tt-titulo', value: x.titulo, placeholder: 'Ej. Flyer Halloween', readonly: soloLectura || null }),
-    marca: chipSel('tt-marca', MARCAS.map((m) => [m.id, m.nombre, m.color]), x.marca, soloLectura),
-    tipo: chipSel('tt-tipo', TIPOS.map((v) => [v, v]), x.tipo, soloLectura),
+    marca: selConViejo('tt-marca', MARCAS.map((m) => [m.id, m.nombre]), x.marca, soloLectura),
+    tipo: selConViejo('tt-tipo', TIPOS.map((v) => [v, v]), x.tipo, soloLectura),
     estado: chipSel('tt-estado', estadosPermitidos.map((e) => [e.id, e.nombre]), x.estado, !puedeEntregar),
     entrega: h('input', { id: 'tt-entrega', type: 'date', value: x.entrega, readonly: soloLectura || null }),
     publica: h('input', { id: 'tt-publica', type: 'date', value: x.publica || '', readonly: soloLectura || null }),
     prioridad: chipSel('tt-prio', PRIORIDADES.map((v) => [v, v]), x.prioridad, soloLectura),
     horasEst: h('input', { id: 'tt-hest', type: 'number', min: '0', step: '0.5', value: x.horasEst, readonly: soloLectura || null }),
     horasReal: h('input', { id: 'tt-hreal', type: 'number', min: '0', step: '0.5', value: x.horasReal, readonly: !puedeEntregar || null }),
-    contenido: h('textarea', { id: 'tt-contenido', placeholder: 'Todo lo que tiene que aparecer: textos, fecha y hora, line up, precios, dónde comprar…', readonly: soloLectura || null, style: 'min-height:110px' }, x.contenido || ''),
+    contenido: h('textarea', { id: 'tt-contenido', placeholder: 'Todo lo que tiene que aparecer: textos, fecha y hora, line up, precios, dónde comprar…', readonly: soloLectura || null }, x.contenido || ''),
     referencias: h('textarea', { id: 'tt-refs', placeholder: 'Un link por línea (Pinterest, Instagram, Drive con fotos…)', readonly: soloLectura || null, style: 'min-height:60px' }, x.referencias || ''),
     brief: h('textarea', { id: 'tt-brief', placeholder: 'Estilo, medidas, formato, lo que haga falta aclarar…', readonly: soloLectura || null, style: 'min-height:60px' }, x.brief || ''),
     link: h('input', { id: 'tt-link', type: 'url', value: x.link, placeholder: 'https://drive.google.com/…', readonly: !puedeEntregar || null }),
@@ -3111,7 +3128,7 @@ function abrirTarea(t, base, op) {
   const cuerpo = h('div', { class: 'form' },
     conv ? conv.franja : null,
     seccion('El pedido'),
-    campo('Qué hay que hacer', f.titulo, true), campo('Marca', f.marca), campo('Tipo', f.tipo),
+    campo('Qué hay que hacer', f.titulo, true), h('div', { class: 'full fila2' }, campo('Marca', f.marca), campo('Tipo', f.tipo)),
     h('div', { class: 'field full' }, h('label', {}, 'Responsables (podés marcar más de uno)'), respSel.el,
       admin && ['asignar', 'pedido'].includes(x.estado) ? h('small', { style: 'font-size:12px;color:var(--muted)' }, 'Si todavía no sabés quién la hace, dejalo vacío: queda "Por asignar" y la asignás después desde Inicio.') : null), campo('Fecha de entrega', f.entrega), campo('Fecha de publicación', f.publica), fechasNota, campo('Prioridad', f.prioridad),
     campo('Contenido que tiene que ir', f.contenido, true),
@@ -3172,7 +3189,9 @@ function abrirTarea(t, base, op) {
       t && admin && x.estado === 'revision' ? h('button', { class: 'btn', onclick: () => { cerrarModal(); devolver(t); } }, 'Devolver con cambios') : null,
       h('button', { class: 'btn', onclick: cerrarModal }, puedeEntregar ? 'Cancelar' : 'Cerrar'),
       puedeEntregar ? h('button', { class: 'btn primary', onclick: guardarTarea }, nueva ? 'Crear tarea' : 'Guardar') : null));
-  modal(nueva ? 'Nuevo pedido' : (x.titulo || 'Tarea'), cuerpo, pie, { panel: true, cabeza: nueva ? null : estadoPill(x.estado) });
+  const ajustes = [f.contenido, f.referencias, f.brief, cuerpo.querySelector('#cm-texto')].filter(Boolean).map(autoAltura);
+  modal(nueva ? 'Nuevo pedido' : (x.titulo || 'Tarea'), cuerpo, pie, { panel: true, clase: 'ficha-tarea', cabeza: nueva ? null : estadoPill(x.estado) });
+  ajustes.forEach((a) => a());
 }
 
 const FORMATOS = ['Historia', 'Post', 'Carrusel', 'Reel', 'Pauta'];
