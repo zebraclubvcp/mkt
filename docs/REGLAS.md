@@ -97,3 +97,56 @@ y no deja cargar nada. El resto de la app sigue igual.
 
 Cómo probar que quedó bien: entrar como Manu, Mica o Agustina, ir a **Reuniones**, tocar
 **+ Reunión** y guardarla. Si aparece "No tenés permiso para guardar esto", la regla no se publicó.
+
+## Mejoras dic 2026 — `tablero` y `checkins`
+
+Mismo lugar que los bloques anteriores: adentro de `match /databases/{database}/documents { … }`.
+Son dos bloques; pegá los dos.
+
+- **`tablero`**: kit de cada marca, objetivo de la semana y bandeja de pedidos que entran.
+  Todo el equipo lo lee; solo Manu, Mica y Agustina lo cambian.
+- **`checkins`**: las preguntas del lunes y del viernes. Todo el equipo lee; cada uno escribe solo su respuesta.
+
+```
+    match /tablero/{id} {
+      function miMail() { return request.auth == null ? '' : request.auth.token.email.lower(); }
+      function esEquipo() {
+        return miMail() in ['manucontreras3@gmail.com', 'colanskymica@gmail.com', 'agustinan.contacto@gmail.com',
+          'luchixo34@gmail.com', 'salvacontre.c@gmail.com', 'bishelsalexismaximiliano@gmail.com', 'maxterom@gmail.com'];
+      }
+      function esAdmin() {
+        return miMail() in ['manucontreras3@gmail.com', 'colanskymica@gmail.com', 'agustinan.contacto@gmail.com'];
+      }
+      allow read: if esEquipo();
+      allow write: if esAdmin();
+    }
+
+    match /checkins/{id} {
+      function miId() {
+        return request.auth == null ? '' : {
+          'manucontreras3@gmail.com': 'manu',
+          'colanskymica@gmail.com': 'mica',
+          'agustinan.contacto@gmail.com': 'agus',
+          'luchixo34@gmail.com': 'luciano',
+          'salvacontre.c@gmail.com': 'salva',
+          'bishelsalexismaximiliano@gmail.com': 'maxi',
+          'maxterom@gmail.com': 'santi'
+        }.get(request.auth.token.email.lower(), '');
+      }
+      allow read: if miId() != '';
+      // Cada uno guarda solo su respuesta: el id es semana-tipo-persona.
+      allow create, update: if miId() != ''
+        && request.resource.data.de == miId()
+        && id == request.resource.data.semana + '-' + request.resource.data.tipo + '-' + miId();
+      allow delete: if miId() in ['manu', 'mica', 'agus'];
+    }
+```
+
+Sin estas reglas Marcebra anda igual: la bandeja, el objetivo y la pregunta del lunes/viernes no aparecen,
+y en **Marcas** y **Equipo y carga → Preguntas** sale el aviso de que falta la regla.
+
+El paquete por fiesta, la entrega automática, los tiempos por estado, las versiones, la carga por semana,
+la vista Feed y el cronómetro **no necesitan regla nueva**: se guardan adentro de cada tarea.
+
+Cómo probar que quedó bien: entrar como Mica o Agustina, ir a **Marcas**, tocar **Cargar kit** en una marca y
+guardar. Si aparece "Falta la regla de Firebase para guardar esto", la regla no se publicó.

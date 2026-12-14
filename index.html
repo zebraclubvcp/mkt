@@ -755,6 +755,61 @@ details.sec:not([open]) > .sec-h { border-bottom: 0; }
 .rp-paso.hecho .box { background: var(--c); border-color: var(--c); color: var(--surface); }
 .rp-paso.hecho .tx { color: var(--muted); text-decoration: line-through; font-weight: 400; }
 @media (prefers-reduced-motion: reduce) { .rp-bar i { transition: none; } }
+
+/* mejoras dic 2026 */
+.objetivo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 16px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--ink); }
+.objetivo b { font-size: 15px; flex: 1 1 240px; }
+.objetivo.vacio { border-left-color: var(--line); }
+.objetivo.vacio .muted { flex: 1 1 240px; font-size: 13px; }
+.checkin { display: grid; gap: 10px; border-left: 4px solid var(--info); }
+.checkin h2 { font-size: 16px; }
+.checkin textarea, .paq input, .paq select { width: 100%; }
+.paq { display: grid; gap: 8px; }
+.paq-f { display: grid; grid-template-columns: auto minmax(0, 1.6fr) minmax(0, 1fr) 112px; gap: 6px 8px; align-items: center; }
+.paq-f small { grid-column: 2 / -1; margin-top: -4px; }
+.paq-f small.bad { color: var(--bad); }
+.paq-off { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+.paq-off input { width: 70px; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.tiempos { display: flex; flex-wrap: wrap; gap: 6px; }
+.versiones { display: grid; gap: 8px; }
+.ver-f { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); font-size: 13px; }
+.ver-f > b { font-size: 13px; }
+.ver-f p { margin: 4px 0 0; }
+.cc-quieta { color: var(--warn); border-color: var(--warn); }
+.kit { display: grid; gap: 12px; align-content: start; }
+.kit h2 { display: flex; align-items: center; gap: 8px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.sw { display: grid; grid-template-columns: 28px auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; padding: 6px 10px 6px 6px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); }
+.sw i { grid-row: 1 / 3; width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--line); }
+.sw span { font-size: 12px; font-weight: 600; }
+.sw small { font-size: 11px; color: var(--muted); }
+.kit-dl { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 13px; }
+.kit-dl dt { color: var(--muted); }
+.kit-dl dd { margin: 0; white-space: pre-wrap; word-break: break-word; }
+@media (max-width: 600px) { .kit-dl { grid-template-columns: 1fr; } .kit-dl dd { margin-bottom: 6px; } .paq-f { grid-template-columns: auto minmax(0, 1fr) 84px; } .paq-f select { grid-column: 2 / -1; grid-row: 2; } .paq-f small { grid-row: 3; } }
+.ck { display: grid; gap: 0; padding: 0; }
+.ck-f { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.ck-f:last-child { border-bottom: 0; }
+.ck-p { display: flex; align-items: center; gap: 8px; }
+.ck-r p { margin: 2px 0 0; font-size: 13px; white-space: pre-wrap; }
+.ck-r.falta p { color: var(--muted); }
+@media (max-width: 700px) { .ck-f { grid-template-columns: 1fr; } }
+.cs td small { color: var(--muted); }
+.cs td.cs-ok b { color: var(--ok); } .cs td.cs-warn b { color: var(--warn); } .cs td.cs-bad b { color: var(--bad); }
+.cs td.cs-bad { background: var(--bad-bg); } .cs td.cs-warn { background: var(--warn-bg); }
+.cs tr.cs-asig td { color: var(--muted); }
+.feed { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; max-width: 640px; }
+.ft { aspect-ratio: 3 / 4; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 10px; text-align: left; border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--bcol) 14%, var(--surface)); overflow: hidden; }
+.ft b { font-size: 13px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.ft-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ft-top small { font-size: 11px; color: var(--muted); }
+.ft.pas { opacity: .55; }
+.ft .pill { align-self: flex-start; }
+@media (max-width: 520px) { .ft { padding: 6px; } .ft b { font-size: 11px; } .ft .pill { font-size: 10px; } }
+#crono-pill { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: flex; align-items: center; gap: 8px; max-width: min(420px, calc(100% - 32px)); padding: 6px 6px 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 13px; }
+#crono-pill .cp-t { border: 0; background: none; padding: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 900px) { #crono-pill { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } }
 </style>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -835,6 +890,7 @@ const VISTAS = [
   { id: 'pauta', nombre: 'Pauta', pauta: true },
   { id: 'ruta', nombre: 'Hoja de ruta', admin: true },
   { id: 'reuniones', nombre: 'Reuniones', admin: true },
+  { id: 'marcas', nombre: 'Marcas' },
   { id: 'novedades', nombre: 'Novedades', oculta: true },
   { id: 'lista', nombre: 'Lista de tareas', admin: true, oculta: true },
 ];
@@ -911,8 +967,10 @@ async function subirImagenes(t) {
 const ENTREGADO = ['revision', 'aprobado', 'publicado'];
 const setPrev = (o) => Object.defineProperty(o, '_prev', { value: o.estado, writable: true, configurable: true, enumerable: false });
 function marcarEntregas() {
+  const tareas = new Set(S.tareas);
   [...S.tareas, ...S.fechas].forEach((o) => {
     if (ENTREGADO.includes(o.estado) && !o.entregadaEl && o._prev !== undefined && !ENTREGADO.includes(o._prev)) o.entregadaEl = HOY;
+    if (tareas.has(o)) registrarEstado(o);
     setPrev(o);
   });
 }
@@ -975,6 +1033,7 @@ function cortarEscucha() {
   S = { tareas: [], fechas: [], campanias: [], freelancers: [], temas: [], notas: [], comentarios: [], reuniones: [] };
   Object.values(ultimo).forEach((m) => m.clear());
   listo = false; temasListo = false; temasBloqueado = false; notasListo = false; notasBloqueado = false; reusListo = false; reusBloqueado = false; comentsListo = false; comentsBloqueado = false; porTarea = new Map(); topesCfg = {}; topesBloqueado = false;
+  TAB = new Map(); tabListo = false; tabBloq = false; CHK = []; chkListo = false; chkBloq = false;
 }
 function escuchar() {
   let pendientes = new Set(COLS);
@@ -1000,7 +1059,7 @@ function escuchar() {
     const cambios = typeof qs.docChanges === 'function' ? qs.docChanges().length : 1;
     if (!pendientes.size && (!listo || primera || cambios)) { listo = true; pedirRender(); }
   }, (err) => { console.error(err); gate('No tenés permiso para ver estos datos. Pedile a Manu que agregue tu mail.', true); })));
-  escucharComentarios(); escucharTopes();
+  escucharComentarios(); escucharTopes(); escucharTablero(); escucharCheckins();
   if (esAdmin()) { escucharTemas(); escucharNotas(); escucharReuniones(); }
 }
 function escucharTemas() {
@@ -1326,6 +1385,10 @@ function atencion() {
     out.push({ tipo: 'vencida', quien: resps(t)[0], etiqueta: ['p-bad', 'Vencida'], titulo: t.titulo,
       sub: nombresResp(t) + ' · venció ' + cuando(t.entrega) + ' y sigue ' + estadoDe(t.estado).nombre.toLowerCase(), accion: 'Ver', ir: () => abrir(t) });
   });
+  trabajos().filter(quieta).sort((a, b) => (desdeEstado(a) || 0) - (desdeEstado(b) || 0)).forEach((t) => {
+    out.push({ tipo: 'quieta', quien: resps(t)[0], etiqueta: ['p-warn', 'Quieta'], titulo: t.titulo,
+      sub: nombresResp(t) + ' · hace ' + diasDesde(desdeEstado(t)) + ' días que está ' + estadoDe(t.estado).nombre.toLowerCase() + ' · entrega ' + cuando(t.entrega), accion: 'Ver', ir: () => abrir(t) });
+  });
   gentesConTope().filter((p) => alTope(p.id)).forEach((p) => {
     out.push({ tipo: 'tope', quien: p.id, etiqueta: ['p-warn', 'Al tope'], titulo: p.nombre + ' tiene ' + activasDe(p.id).length + ' de ' + topeDe(p.id) + ' tareas activas',
       sub: 'No se le puede asignar más hasta que entregue algo', accion: 'Ver carga', ir: () => { ui.eqTab = 'carga'; ir('equipo'); } });
@@ -1334,11 +1397,11 @@ function atencion() {
 }
 function vistaInicio() {
   const items = atencion();
-  const FILTROS = [['todo', 'Todo'], ['revision', 'Para revisar'], ['pide', 'Te piden'], ['vencida', 'Vencidas'], ['asignar', 'Por asignar'], ['tope', 'Gente al tope']];
+  const FILTROS = [['todo', 'Todo'], ['revision', 'Para revisar'], ['pide', 'Te piden'], ['vencida', 'Vencidas'], ['quieta', 'Quietas'], ['asignar', 'Por asignar'], ['tope', 'Gente al tope']];
   if (!FILTROS.some(([id]) => id === ui.iniFiltro)) ui.iniFiltro = 'todo';
   const fil = ui.iniFiltro;
   const vis = items.filter((i) => fil === 'todo' || i.tipo === fil);
-  const VACIO = { todo: 'Nada te espera. Cuando alguien mande algo a revisión, te pida algo o se venza una tarea, aparece acá.', revision: 'No hay piezas esperando revisión.', pide: 'Nadie te está esperando.', vencida: 'No hay tareas vencidas. ¡Bien!', asignar: 'Nada por asignar que entregue en los próximos 3 días.', tope: 'Nadie está al tope: todos pueden recibir tareas.' };
+  const VACIO = { todo: 'Nada te espera. Cuando alguien mande algo a revisión, te pida algo o se venza una tarea, aparece acá.', revision: 'No hay piezas esperando revisión.', pide: 'Nadie te está esperando.', vencida: 'No hay tareas vencidas. ¡Bien!', quieta: 'Nada quieto: todo lo que está activo se movió en los últimos días.', asignar: 'Nada por asignar que entregue en los próximos 3 días.', tope: 'Nadie está al tope: todos pueden recibir tareas.' };
   const filtrosEl = h('div', { class: 'filtros-ini', role: 'group', 'aria-label': 'Filtrar' }, ...FILTROS.map(([id, txt]) => h('button', { type: 'button', 'aria-pressed': String(fil === id), onclick: () => { ui.iniFiltro = id; guardarUi(); render(); } },
     h('b', {}, id === 'todo' ? items.length : items.filter((i) => i.tipo === id).length), h('span', {}, txt))));
   const atn = h('div', { class: 'card lst' },
@@ -1399,9 +1462,10 @@ function vistaInicio() {
   return h('div', { style: 'display:grid;gap:18px' },
     franjaNovedades(),
     h('div', { class: 'pagehead' }, h('div', {}, h('p', { class: 'kicker' }, fechaLarga()), h('h1', {}, 'Hola, ' + yo().nombre), h('p', {}, 'Arriba está lo que frena al equipo si no lo resolvés. Abajo, lo que sale esta semana.')),
-      h('div', { class: 'chips' }, h('button', { class: 'btn', onclick: () => ir('lista') }, 'Lista de tareas'), h('button', { class: 'btn primary', onclick: () => abrirTarea(null) }, '+ Nuevo pedido'))),
+      h('div', { class: 'chips' }, h('button', { class: 'btn', onclick: () => ir('lista') }, 'Lista de tareas'), h('button', { class: 'btn', onclick: () => abrirPaquete() }, '+ Fiesta'), h('button', { class: 'btn primary', onclick: () => abrirTarea(null) }, '+ Nuevo pedido'))),
+    franjaObjetivo(), tarjetaCheckin(),
     filtrosEl,
-    h('div', { class: 'ini-grid' }, h('div', { class: 'ini-col' }, atn, porAsig, semana), h('div', { class: 'ini-col' }, carga, reunion, idea)));
+    h('div', { class: 'ini-grid' }, h('div', { class: 'ini-col' }, atn, tarjetaBandeja(), porAsig, semana), h('div', { class: 'ini-col' }, carga, reunion, idea)));
 }
 /* Lo mío: lo que tiene que hacer cada persona de producción, con un solo botón de próximo paso por tarea. */
 function vistaLoMio() {
@@ -1435,14 +1499,15 @@ function vistaLoMio() {
         h('span', { class: 'l1' }, p ? h('span', { class: 'pill p-bad' }, 'Trabada') : estadoPill(t.estado),
           h('small', { class: vencida(t) || apurada ? 'apurada' : '' }, vencida(t) ? 'Venció ' + cuando(t.entrega) : 'Entrega ' + cuando(t.entrega)), h('small', {}, '· ' + marca(t.marca).nombre)),
         dv ? h('small', { class: 'devol-nota' }, 'Tiene cambios de ' + nombre1(dv.autor) + ': ' + dv.texto) : null),
-      accion, espera ? h('small', { class: 'espera' }, espera) : null);
+      accion, ['pedido', 'proceso'].includes(t.estado) && !p ? h('button', { class: 'btn small', onclick: () => (corriendo(t) ? pararTimer(t) : arrancarTimer(t)) }, corriendo(t) ? '■ ' + relojTxt(t.timers[ui.yo]) : '▶ Contar') : null,
+      espera ? h('small', { class: 'espera' }, espera) : null);
   };
   const avisos = misAvisos().slice(0, 5);
   const l = leidoHasta();
   return h('div', { style: 'display:grid;gap:18px' },
     franjaNovedades(),
     h('div', { class: 'pagehead' }, h('div', {}, h('p', { class: 'kicker' }, fechaLarga()), h('h1', {}, 'Lo tuyo, ' + yo().nombre), h('p', {}, 'Ordenado por fecha de entrega. Cada tarea te dice cuál es el próximo paso.'))),
-    carga, pend,
+    franjaObjetivo(), tarjetaCheckin(), carga, pend,
     h('div', { class: 'card lst' }, h('div', { class: 'lst-h' }, h('h2', {}, 'Para hacer'), h('small', {}, ts.length ? ts.length + (ts.length === 1 ? ' tarea' : ' tareas') : '')),
       ...(ts.length ? ts.map(filaT) : [h('p', { class: 'it-vacio' }, 'No tenés nada para hacer. Cuando te asignen una tarea, aparece acá con su fecha de entrega.')])),
     h('div', { class: 'card lst' }, h('div', { class: 'lst-h' }, h('h2', {}, 'Novedades'), avisos.length ? h('button', { class: 'link', onclick: () => ir('novedades') }, 'Ver todas') : null),
@@ -1461,7 +1526,7 @@ function vistaValida(v) {
 }
 function pintarNav() {
   const CUENTA = {
-    inicio: [() => atencion().length, 'Cosas que necesitan tu atención'],
+    inicio: [() => atencion().length + entrantesNuevos().length, 'Cosas que necesitan tu atención'],
     lomio: [contarVencidasMias, 'Vencidas'],
     ruta: [() => pasosPendientes(ui.yo).filter((x) => x.p.fecha && diff(x.p.fecha) <= 0).length, 'Pasos para hoy o atrasados'],
     reuniones: [() => acuerdosVencidos().filter((x) => x.a.resp === ui.yo).length, 'Acuerdos tuyos vencidos'],
@@ -1519,6 +1584,8 @@ function siguiente(t) {
 }
 function puedeMover(t) { return esAdmin() || esDe(t, ui.yo); }
 function mover(t, est) {
+  if (est === 'aprobado' && t.estado === 'revision') cerrarVersion(t, { ok: true, okPor: ui.yo, okTs: Date.now() });
+  if (corriendo(t) && ['revision', 'aprobado', 'publicado'].includes(est)) pararTimer(t, true);
   t.estado = est;
   if (est === 'aprobado') avisar(t, 'aprobada', resps(t));
   else if (est === 'publicado') avisar(t, 'publicada', [...resps(t), ...(t.pedidoPor ? [t.pedidoPor] : [])]);
@@ -1532,7 +1599,7 @@ function mandarRevision(t) {
       h('p', { class: 'full', style: 'margin:0;font-size:12px;color:var(--muted)' }, 'Con el link, ' + persona(t.pedidoPor).nombre + ' puede revisar la pieza y aprobarla o devolverla con cambios.')),
     h('div', { class: 'sheet-foot' }, h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'), h('button', { class: 'btn primary', onclick: () => {
       const l = inp.value.trim(); if (!l) { toast('Pegá el link del Drive para mandarla a revisión'); inp.focus(); return; }
-      t.link = l; t.estado = 'revision'; avisar(t, 'revision', quienPidio(t)); guardar(); cerrarModal(); render(); toast('Mandada a revisión');
+      t.link = l; t.estado = 'revision'; nuevaVersion(t, l); avisar(t, 'revision', quienPidio(t)); guardar(); cerrarModal(); render(); toast('Mandada a revisión');
     } }, 'Mandar a revisión'))));
 }
 
@@ -1562,7 +1629,7 @@ function devolver(t) {
       (t.devoluciones || []).length ? h('p', { class: 'full', style: 'margin:0;font-size:12px;color:var(--muted)' }, 'Es la devolución número ' + (t.devoluciones.length + 1) + ' de esta pieza.') : null),
     h('div', { class: 'sheet-foot' }, h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'), h('button', { class: 'btn primary', onclick: () => {
       const txt = ta.value.trim(); if (!txt) { toast('Escribí qué hay que cambiar'); ta.focus(); return; }
-      t.devoluciones = t.devoluciones || []; t.devoluciones.push({ autor: ui.yo, fecha: HOY, texto: txt }); t.estado = 'proceso'; avisar(t, 'devuelta', resps(t), txt); guardar(); cerrarModal(); render(); toast('Devuelta a ' + nombresResp(t) + ' con los cambios');
+      t.devoluciones = t.devoluciones || []; t.devoluciones.push({ autor: ui.yo, fecha: HOY, texto: txt }); cerrarVersion(t, { devol: txt, devolPor: ui.yo, devolTs: Date.now() }); t.estado = 'proceso'; avisar(t, 'devuelta', resps(t), txt); guardar(); cerrarModal(); render(); toast('Devuelta a ' + nombresResp(t) + ' con los cambios');
     } }, 'Devolver'))));
 }
 
@@ -1726,10 +1793,11 @@ function correrFecha(o, cual, nueva) {
   if (esFecha) o.fecha = nueva;
   else if (cual === 'publica' && o.publica) {
     /* Si entrega y publicación eran el mismo día se mueven juntas; la entrega nunca queda después de la publicación. */
-    if (o.entrega === o.publica || o.entrega > nueva) o.entrega = nueva;
+    if (o.entregaAuto) o.entrega = entregaPara(nueva, o.tipo);
+    else if (o.entrega === o.publica || o.entrega > nueva) o.entrega = nueva;
     o.publica = nueva; que = 'publica';
   } else {
-    o.entrega = nueva; que = 'entrega';
+    o.entrega = nueva; que = 'entrega'; if (!esFecha) o.entregaAuto = false;
     if (o.publica && o.publica < nueva) o.publica = nueva;
   }
   const r = registrarAviso(o, 'movida', resps(o), fCorta(nueva));
@@ -1789,6 +1857,8 @@ function calCard(x) {
     x.f && o.hora ? h('span', { class: 'cc-hora' }, o.hora) : null,
     asig ? h('span', { class: 'cc-tag' }, 'Por asignar') : null,
     esEntrega ? h('span', { class: 'cc-tag' }, 'Entrega') : null,
+    !x.f && rondas(o) > 1 ? h('span', { class: 'cc-tag', title: rondas(o) + ' versiones' }, 'V' + rondas(o)) : null,
+    !x.f && quieta(o) ? h('span', { class: 'cc-tag cc-quieta', title: 'Hace ' + diasDesde(desdeEstado(o)) + ' días sin moverse' }, 'Quieta') : null,
     trabada(o) ? trabadaPill(o) : null,
     prio ? h('span', { class: 'prio ' + prio }, prio) : null,
   ].filter(Boolean);
@@ -1808,6 +1878,12 @@ function calCard(x) {
 }
 
 function vistaCalendario() {
+  const vista = (v) => { ui.calVista = v; guardarUi(); render(); };
+  const segVista = h('span', { class: 'seg', role: 'group', 'aria-label': 'Vista' },
+    h('button', { class: 'chip', 'aria-pressed': String((ui.calVista || 'semana') === 'semana'), onclick: () => vista('semana') }, 'Semana'),
+    h('button', { class: 'chip', 'aria-pressed': String(ui.calVista === 'mes'), onclick: () => vista('mes') }, 'Mes'),
+    esAdmin() ? h('button', { class: 'chip', 'aria-pressed': String(ui.calVista === 'feed'), onclick: () => vista('feed') }, 'Feed') : null);
+  if (ui.calVista === 'feed') { if (esAdmin()) return vistaFeed(segVista); ui.calVista = 'semana'; }
   const semana = (ui.calVista || 'semana') === 'semana';
   const lunesDe = (d) => { const r = new Date(d); r.setDate(r.getDate() - ((r.getDay() + 6) % 7)); return r; };
   let dias = [], m = null, y = null, titulo = '';
@@ -1841,7 +1917,6 @@ function vistaCalendario() {
     guardarUi(); render();
   };
   const hoy = () => { ui.calSem = null; ui.calMes = null; guardarUi(); render(); };
-  const vista = (v) => { ui.calVista = v; guardarUi(); render(); };
   const crear = (s) => (e) => { if (!e.target.closest('.cc')) abrirDia(s); };
   /* Día donde se puede soltar una tarjeta: se resalta mientras se arrastra encima. */
   const zona = (s) => !esAdmin() ? {} : {
@@ -1873,13 +1948,13 @@ function vistaCalendario() {
     ...(proximos.length ? proximos.map((s) => h('div', { class: 'group' }, h('h3', {}, s === HOY ? 'Hoy' : fCorta(s), h('span', { class: 'n' }, enDia(s).length)), h('div', { class: 'list cc-list' }, ...enDia(s).map(calCard)))) : [h('div', { class: 'empty' }, 'Nada cargado en este período.')]));
   return h('div', { style: 'display:grid;gap:14px' },
     cabecera(titulo, esAdmin() ? (pantallaTactil() ? 'Tocá un día para crear algo. Para cambiar de día, tocá la tarjeta y elegí Mover a…' : 'Tocá un día para crear algo. Arrastrá una tarjeta a otro día para moverla.') : 'Entregas y fechas de las marcas.',
-      h('span', { class: 'seg', role: 'group', 'aria-label': 'Vista' },
-        h('button', { class: 'chip', 'aria-pressed': String(semana), onclick: () => vista('semana') }, 'Semana'),
-        h('button', { class: 'chip', 'aria-pressed': String(!semana), onclick: () => vista('mes') }, 'Mes')),
+      segVista,
       h('button', { class: 'btn small', onclick: () => mover(-1), 'aria-label': semana ? 'Semana anterior' : 'Mes anterior' }, '←'),
       h('button', { class: 'btn small', onclick: hoy }, 'Hoy'),
       h('button', { class: 'btn small', onclick: () => mover(1), 'aria-label': semana ? 'Semana siguiente' : 'Mes siguiente' }, '→'),
+      esAdmin() ? h('button', { class: 'btn', onclick: () => abrirPaquete() }, '+ Fiesta') : null,
       esAdmin() ? h('button', { class: 'btn primary', onclick: () => abrirFecha(null) }, '+ Fecha') : null),
+    franjaObjetivo(semana ? iso(dias[0]) : lunesDe0()),
     h('div', { class: 'chips', style: 'justify-content:space-between;align-items:center' }, filtros(true),
       prod ? null : h('span', { class: 'seg', role: 'group', 'aria-label': 'Qué fecha mostrar', title: 'Publicación: el día que sale cada pieza. Entrega: el día que producción la tiene que presentar.' }, fechaSeg('publica', 'Publicación'), fechaSeg('entrega', 'Entrega'))),
     franja, grilla, agenda);
@@ -1912,7 +1987,8 @@ function vistaCarga(enTab) {
         h('div', { class: 'bars' }, ...porMarca.map((f) => barra(f.m.nombre, f.est, f.real, maxM, ' · ' + f.n + ' tareas'))))),
     h('div', { class: 'card', style: 'display:grid;gap:10px' }, h('div', {}, h('h2', {}, 'Tareas que más se pasaron'), h('p', { class: 'note' }, 'Sirve para estimar mejor la próxima vez.')),
       desvios.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, 'Tarea'), h('th', {}, 'Persona'), h('th', { class: 'n' }, 'Estimadas'), h('th', { class: 'n' }, 'Reales'), h('th', { class: 'n' }, 'Desvío'))),
-        h('tbody', {}, ...desvios.map((t) => h('tr', {}, h('td', {}, t.titulo), h('td', {}, nombresResp(t)), h('td', { class: 'n' }, t.horasEst + ' h'), h('td', { class: 'n' }, t.horasReal + ' h'), h('td', { class: 'n' }, h('span', { class: 'pill p-bad' }, '+' + Math.round((t.horasReal / t.horasEst - 1) * 100) + '%'))))))) : h('div', { class: 'empty' }, 'Ninguna tarea se pasó de lo estimado.')));
+        h('tbody', {}, ...desvios.map((t) => h('tr', {}, h('td', {}, t.titulo), h('td', {}, nombresResp(t)), h('td', { class: 'n' }, t.horasEst + ' h'), h('td', { class: 'n' }, t.horasReal + ' h'), h('td', { class: 'n' }, h('span', { class: 'pill p-bad' }, '+' + Math.round((t.horasReal / t.horasEst - 1) * 100) + '%'))))))) : h('div', { class: 'empty' }, 'Ninguna tarea se pasó de lo estimado.')),
+    tarjetaTiempos(ts));
 }
 
 /* pauta */
@@ -2097,11 +2173,11 @@ function vistaPauta() {
 
 /* Equipo y carga: pestañas Carga (tope por persona), Balance (solo admins, sin cambios) y Horas (la vieja "Carga del equipo"). */
 function vistaEquipo() {
-  const tabs = [['carga', 'Carga'], ...(esAdmin() ? [['balance', 'Balance']] : []), ['horas', 'Horas']];
+  const tabs = [['carga', 'Carga'], ...(esAdmin() ? [['balance', 'Balance'], ['checkins', 'Preguntas']] : []), ['horas', 'Horas']];
   if (!tabs.some(([id]) => id === ui.eqTab)) ui.eqTab = 'carga';
   const tab = ui.eqTab;
   const seg = h('div', { class: 'seg', style: 'justify-self:start', role: 'tablist', 'aria-label': 'Pestañas' }, ...tabs.map(([id, txt]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'aria-pressed': String(tab === id), onclick: () => { ui.eqTab = id; guardarUi(); render(); } }, txt)));
-  const cuerpo = tab === 'balance' ? vistaBalance(true) : tab === 'horas' ? vistaCarga(true) : cargaEquipo();
+  const cuerpo = tab === 'balance' ? vistaBalance(true) : tab === 'horas' ? vistaCarga(true) : tab === 'checkins' ? vistaCheckins() : cargaEquipo();
   return h('div', { style: 'display:grid;gap:16px' },
     cabecera('Equipo y carga', 'Quién tiene cuánto, y cuánto más puede recibir.', esAdmin() && tab === 'carga' ? h('button', { class: 'btn primary', onclick: () => abrirFreelancer(null) }, '+ Freelancer') : null),
     seg, cuerpo);
@@ -2139,6 +2215,7 @@ function cargaEquipo() {
     topesBloqueado && admin ? h('p', { class: 'warnbox', style: 'margin:0' }, 'Los topes todavía no se pueden cambiar: falta la regla de Firebase. Mientras, rige el tope de siempre (5, y 6 para Mica y Agustina).') : null,
     h('div', { class: 'legend' }, h('span', {}, h('i', { class: 's-pedido' }), 'Sin empezar'), h('span', {}, h('i', { class: 's-proceso' }), 'En proceso'), h('span', {}, h('i', { class: 's-revision' }), 'En revisión'), h('span', {}, h('i', { class: 's-libre' }), 'Libre')),
     h('div', { class: 'card cg' }, ...gente.map(filaP)),
+    cargaSemanas(),
     h('div', { class: 'card', style: 'display:grid;gap:10px' },
       h('div', {}, h('h2', {}, 'Freelancers'), h('p', { class: 'note' }, 'No entran al panel: Mica y Agus les asignan trabajos y siguen el avance. El costo estimado sale de la tarifa por cada trabajo del mes.')),
       S.freelancers.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'tbl' },
@@ -2943,7 +3020,7 @@ async function duplicar(t) {
   try { imgs = await Promise.all((t.imagenes || []).map((ref) => ref.startsWith('data:') ? ref : cargarImagen(ref))); } catch (e) { imgs = []; }
   const copia = JSON.parse(JSON.stringify(t));
   /* La copia arranca de cero: sin entrega registrada, comentarios ni vínculo al tema de la original. */
-  ['id', 'creado', 'link', 'devoluciones', 'horasReal', 'entregadaEl', 'comentarios', 'temaId', 'reunionId', 'acuerdoId', 'log'].forEach((k) => delete copia[k]);
+  ['id', 'creado', 'link', 'devoluciones', 'horasReal', 'entregadaEl', 'comentarios', 'temaId', 'reunionId', 'acuerdoId', 'log', 'hist', 'versiones', 'timers', 'tiempos', 'entranteId', 'fiesta'].forEach((k) => delete copia[k]);
   Object.assign(copia, { titulo: t.titulo + ' (copia)', estado: 'pedido', horasReal: 0, devoluciones: [], link: '', imagenes: imgs.filter(Boolean), pedidoPor: ui.yo });
   cerrarModal(); abrirTarea(null, copia); toast('Copia lista: cambiá lo que necesites y creala');
 }
@@ -2958,9 +3035,10 @@ function abrirDia(s) {
     h('div', { class: 'sheet-foot' }, h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'))));
   const antes = (() => { const d = parse(s); d.setDate(d.getDate() - 1); const r = iso(d); return r < HOY ? (s < HOY ? s : HOY) : r; })();
   modal(fCorta(s).replace(/^./, (c) => c.toUpperCase()), h('div', { style: 'display:grid;gap:10px' },
-      h('button', { class: 'btn primary', style: 'justify-content:center;padding:12px', onclick: () => { cerrarModal(); abrirTarea(null, { publica: s, entrega: antes }); } }, 'Nuevo pedido para publicar este día'),
+      h('button', { class: 'btn primary', style: 'justify-content:center;padding:12px', onclick: () => { cerrarModal(); abrirTarea(null, { publica: s }); } }, 'Nuevo pedido para publicar este día'),
+      h('button', { class: 'btn', style: 'justify-content:center;padding:12px', onclick: () => { cerrarModal(); abrirPaquete(s); } }, 'Nueva fiesta este día (todas las piezas)'),
       h('button', { class: 'btn', style: 'justify-content:center;padding:12px', onclick: () => { cerrarModal(); abrirFecha(null, s); } }, 'Nueva fecha en el calendario (publicación, reunión, evento…)'),
-      h('p', { style: 'margin:0;font-size:12px;color:var(--muted)' }, 'El pedido queda con fecha de publicación ' + fCorta(s) + ' y entrega ' + fCorta(antes) + '. Las dos se pueden cambiar.')),
+      h('p', { style: 'margin:0;font-size:12px;color:var(--muted)' }, 'El pedido queda con publicación ' + fCorta(s) + ' y la entrega se calcula sola según el formato (por ejemplo, un reel se entrega 3 días antes). Las dos se pueden cambiar.')),
     h('div', { class: 'sheet-foot' }, h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'))));
 }
 
@@ -3105,8 +3183,17 @@ function abrirTarea(t, base, op) {
     fechasNota.style.color = malo ? 'var(--bad)' : 'var(--muted)';
     fechasNota.textContent = malo ? 'Ojo: se publica antes de que se entregue.' : (msg || '');
   };
+  /* Entrega automática: mientras nadie la toque a mano, sale de la publicación menos los días de cada formato. */
+  let auto = !soloLectura && (nueva ? !(base && base.entrega) : !!x.entregaAuto);
+  const recalcular = () => {
+    if (!auto || !f.publica.value) return;
+    f.entrega.value = entregaPara(f.publica.value, f.tipo.value); prevEnt = f.entrega.value;
+    chequearFechas('Entrega calculada sola: ' + textoAnticipo(f.tipo.value) + '. Si la cambiás a mano, queda la tuya.');
+  };
   let prevEnt = f.entrega.value, prevPub = f.publica.value;
   if (!soloLectura) {
+    f.entrega.addEventListener('change', () => { auto = false; });
+    f.tipo.addEventListener('change', recalcular);
     f.entrega.addEventListener('change', () => {
       if (f.entrega.value === prevEnt) return;
       let msg = '';
@@ -3115,12 +3202,14 @@ function abrirTarea(t, base, op) {
     });
     f.publica.addEventListener('change', () => {
       if (f.publica.value === prevPub) return;
+      if (auto && f.publica.value) { prevPub = f.publica.value; recalcular(); return; }
       let msg = '';
 
       prevPub = f.publica.value; chequearFechas(msg);
     });
   }
   chequearFechas();
+  if (nueva) recalcular();
   const thumbs = h('div', { class: 'thumbs' });
   const pintarThumbs = () => {
     const kids = imagenes.map((ref, i) => {
@@ -3158,6 +3247,9 @@ function abrirTarea(t, base, op) {
     campo('Link del entregable (Drive)', f.link, true),
     t && x.link ? h('a', { class: 'full link-out', href: x.link, target: '_blank', rel: 'noopener' }, 'Abrir el entregable ↗') : null,
     campo('Estado', f.estado), h('div', { class: 'form', style: 'grid-template-columns:1fr 1fr;gap:12px' }, campo('Horas estimadas', f.horasEst), campo('Horas reales', f.horasReal)),
+    t && propia && !['aprobado', 'publicado'].includes(x.estado) ? bloqueCrono(t, f.horasReal) : null,
+    t ? bloqueVersiones(x) : null,
+    t ? bloqueTiempos(x) : null,
     conv ? conv.bloque : sinConversacion('Guardá la tarea para poder comentar.'),
     t ? h('p', { class: 'full', style: 'margin:0;font-size:12px;color:var(--muted)' }, 'Pedido por ' + (persona(x.pedidoPor).nombre || '—')) : null,
     !admin && !propia ? h('p', { class: 'full warnbox', style: 'color:var(--muted);background:var(--surface-2)' }, 'Esta tarea es de ' + nombresResp(x) + '. Solo la puede editar esa persona o quien asigna tareas.') : null);
@@ -3169,7 +3261,7 @@ function abrirTarea(t, base, op) {
       if (!respSel.valor().length && !['asignar', 'pedido'].includes(f.estado.value)) { toast('Una tarea empezada necesita al menos un responsable'); return; }
       { const malos = respSel.bloqueados(); if (malos.length) { toast(msgTope(malos[0])); return; } }
       if (f.estado.value === 'revision' && x.estado !== 'revision' && !f.link.value.trim()) { toast('Pegá el link del Drive para mandarla a revisión'); f.link.focus(); return; }
-      Object.assign(x, { titulo, marca: f.marca.value, tipo: f.tipo.value, resps: respSel.valor(), resp: respSel.valor()[0], entrega: f.entrega.value || dia(3), publica: f.publica.value || '', prioridad: f.prioridad.value, horasEst: Number(f.horasEst.value) || 0,
+      Object.assign(x, { titulo, marca: f.marca.value, tipo: f.tipo.value, resps: respSel.valor(), resp: respSel.valor()[0], entrega: f.entrega.value || dia(3), entregaAuto: auto && !!f.publica.value, publica: f.publica.value || '', prioridad: f.prioridad.value, horasEst: Number(f.horasEst.value) || 0,
         contenido: f.contenido.value, referencias: f.referencias.value.trim(), brief: f.brief.value, imagenes });
     }
     if (puedeEntregar) {
@@ -3179,12 +3271,15 @@ function abrirTarea(t, base, op) {
     }
     /* Sin responsables = Por asignar; al elegir a alguien pasa a Sin empezar. */
     if (admin) { if (!resps(x).length) x.estado = 'asignar'; else if (x.estado === 'asignar') x.estado = 'pedido'; }
+    if (x.estado === 'revision' && antesEstado !== 'revision') nuevaVersion(x, x.link);
+    if (x.estado === 'aprobado' && antesEstado === 'revision') cerrarVersion(x, { ok: true, okPor: ui.yo, okTs: Date.now() });
     if (nueva) {
       x.id = uid(); x.creado = HOY; S.tareas.push(x);
       const tm = x.temaId && S.temas.find((y) => y.id === x.temaId);
       if (tm) tm.pedidos = [...(tm.pedidos || []), x.id];
       const ac = x.acuerdoId && acuerdoPorId(x.reunionId, x.acuerdoId);
       if (ac) ac.tarea = x.id;
+      if (x.entranteId && TAB.get(x.entranteId)) resolverEntrante(x.entranteId, { estado: 'aceptado', tarea: x.id });
     }
     /* Avisos: a quienes se suman como responsables, y por cambio de estado hecho desde el formulario. */
     const nuevos = resps(x).filter((id) => !antesResps.includes(id));
@@ -3298,11 +3393,418 @@ function abrirFreelancer(fr) {
       } }, fr ? 'Guardar' : 'Agregar'))));
 }
 
+
+/* ===== mejoras dic 2026 ===== */
+
+/* --- Tiempo en cada estado: cada cambio de estado queda en t.hist ({ e, ts, por }). Se registra solo en guardar(). --- */
+const histDe = (t) => t.hist || [];
+function registrarEstado(o) {
+  if (!o.estado) return;
+  if (o._prev === undefined) { if (!o.hist) o.hist = [{ e: o.estado, ts: Date.now(), por: ui.yo }]; return; }
+  if (o._prev !== o.estado) o.hist = [...histDe(o), { e: o.estado, ts: Date.now(), por: ui.yo }].slice(-40);
+}
+/* Desde cuándo está en el estado actual. Las tareas viejas sin historial usan el último aviso que corresponde. */
+const AVISO_ESTADO = { pedido: ['asignada'], proceso: ['devuelta', 'asignada'], revision: ['revision'], aprobado: ['aprobada'], publicado: ['publicada'] };
+function desdeEstado(t) {
+  const hs = histDe(t), u = hs[hs.length - 1];
+  if (u && u.e === t.estado) return u.ts;
+  const tipos = AVISO_ESTADO[t.estado] || [];
+  const lg = (t.log || []).slice().reverse().find((e) => tipos.includes(e.tipo));
+  return lg ? lg.ts : null;
+}
+const diasDesde = (ts) => (ts ? Math.floor((Date.now() - ts) / 86400000) : 0);
+function durTxt(ms) {
+  const hs = ms / 3600000;
+  if (hs < 1) return Math.max(1, Math.round(ms / 60000)) + ' min';
+  if (hs < 24) return Math.round(hs) + ' h';
+  const d = hs / 24;
+  return String(d < 10 ? Math.round(d * 10) / 10 : Math.round(d)).replace('.', ',') + ' d';
+}
+/* Tiempo total en cada estado, sumando cada vez que pasó por él. El estado actual cuenta hasta ahora (salvo Publicada). */
+function tiemposDe(t) {
+  const hs = histDe(t), out = {};
+  hs.forEach((x, i) => {
+    const fin = i + 1 < hs.length ? hs[i + 1].ts : (x.e === 'publicado' ? x.ts : Date.now());
+    out[x.e] = (out[x.e] || 0) + Math.max(0, fin - x.ts);
+  });
+  return out;
+}
+/* Quieta: activa, no vencida y sin moverse hace varios días (sin empezar 3, en proceso 4). */
+const DIAS_QUIETA = { pedido: 3, proceso: 4 };
+const quieta = (t) => { const lim = DIAS_QUIETA[t.estado]; if (!lim || t._fecha || hecha(t) || porAsignar(t) || vencida(t)) return false; const d = desdeEstado(t); return !!d && diasDesde(d) >= lim; };
+function bloqueTiempos(t) {
+  const tm = tiemposDe(t);
+  const orden = ESTADOS.filter((e) => tm[e.id] && e.id !== 'publicado');
+  const d = desdeEstado(t);
+  return h('div', { class: 'field full' }, h('label', {}, 'Tiempos'),
+    orden.length ? h('div', { class: 'tiempos' }, ...orden.map((e) => h('span', { class: 'pill st-' + e.id }, e.nombre + ' · ' + durTxt(tm[e.id]))))
+      : h('small', { class: 'muted' }, d ? 'Está ' + estadoDe(t.estado).nombre.toLowerCase() + ' hace ' + durTxt(Date.now() - d) + '. El detalle por estado se mide desde el próximo cambio.' : 'Se empieza a medir desde el próximo cambio de estado.'));
+}
+
+/* --- Versiones por ronda: cada vez que se manda a revisión queda una versión con su link; la devolución o la aprobación la cierran. --- */
+const versionesDe = (t) => t.versiones || [];
+const rondas = (t) => versionesDe(t).length || ((t.devoluciones || []).length + (ENTREGADO.includes(t.estado) ? 1 : 0));
+function nuevaVersion(t, link) { t.versiones = [...versionesDe(t), { n: versionesDe(t).length + 1, link: link || '', ts: Date.now(), por: ui.yo }]; }
+function cerrarVersion(t, campos) { const vs = versionesDe(t); if (vs.length && !vs[vs.length - 1].ok && !vs[vs.length - 1].devol) Object.assign(vs[vs.length - 1], campos); }
+function bloqueVersiones(t) {
+  const vs = versionesDe(t);
+  if (!vs.length) return null;
+  return h('div', { class: 'field full' }, h('label', {}, vs.length === 1 ? '1 versión' : vs.length + ' versiones'),
+    h('div', { class: 'versiones' }, ...vs.slice().reverse().map((v) => h('div', { class: 'ver-f' },
+      h('b', {}, 'V' + v.n),
+      h('div', {}, h('span', { class: 'muted' }, fCorta(iso(new Date(v.ts))) + ' · ' + nombre1(v.por)),
+        v.link ? h('a', { href: v.link, target: '_blank', rel: 'noopener', class: 'link-out' }, ' Ver ↗') : null,
+        v.devol ? h('p', {}, h('b', {}, 'Devuelta por ' + nombre1(v.devolPor) + ': '), v.devol) : null),
+      v.ok ? h('span', { class: 'pill p-ok' }, 'Aprobada') : v.devol ? h('span', { class: 'pill p-warn' }, 'Con cambios') : h('span', { class: 'pill st-revision' }, 'En revisión')))));
+}
+
+/* --- Entrega automática: sale de la fecha de publicación menos los días que necesita cada formato. --- */
+const ANTICIPO = { Historias: 1, Post: 2, Carrusel: 3, Reel: 3, Flyer: 3, Video: 4, Fotos: 2, 'Diseño': 3, Copy: 1, Pauta: 1, Otro: 2 };
+const anticipo = (tipo) => (ANTICIPO[tipo] == null ? 2 : ANTICIPO[tipo]);
+function entregaPara(publica, tipo) {
+  if (!publica) return '';
+  const d = parse(publica); d.setDate(d.getDate() - anticipo(tipo));
+  const s = iso(d);
+  return s >= HOY ? s : (publica < HOY ? publica : HOY);
+}
+const textoAnticipo = (tipo) => anticipo(tipo) + (anticipo(tipo) === 1 ? ' día' : ' días') + ' antes de publicar (' + tipo + ')';
+
+/* --- Paquete por fiesta: arma de una vez todas las piezas de siempre, por asignar y con fechas calculadas. --- */
+const PAQUETE = [
+  ['Flyer', 'Flyer', -10], ['Historias de anuncio', 'Historias', -10], ['Carrusel line up', 'Carrusel', -7], ['Reel promo', 'Reel', -5],
+  ['Historias “faltan pocos días”', 'Historias', -3], ['Historias del día', 'Historias', 0], ['Post de fotos', 'Post', 2],
+];
+function abrirPaquete(fechaIni) {
+  if (!esAdmin()) return;
+  const nom = h('input', { id: 'pq-nombre', placeholder: 'Ej. Zebra Beach 26.12' });
+  const mSel = sel('pq-marca', MARCAS.map((m) => [m.id, m.nombre]), ui.marca !== 'todas' ? ui.marca : 'zebra');
+  const fecha = h('input', { id: 'pq-fecha', type: 'date', value: fechaIni || dia(14) });
+  const alCal = h('input', { id: 'pq-cal', type: 'checkbox', checked: true });
+  const filas = [];
+  const lista = h('div', { class: 'paq' });
+  const fechaDe = (off) => { const v = fecha.value; if (!v) return ''; const d = parse(v); d.setDate(d.getDate() + off); return iso(d); };
+  const agregar = ([n, tipo, off]) => {
+    const r = { chk: h('input', { type: 'checkbox', checked: true, 'aria-label': 'Incluir' }), nombre: h('input', { value: n, 'aria-label': 'Pieza' }), tipo: sel('', TIPOS.map((v) => [v, v]), tipo), off: h('input', { type: 'number', value: off, step: '1', 'aria-label': 'Días respecto de la fiesta' }), info: h('small', { class: 'muted' }) };
+    r.tipo.removeAttribute('id');
+    const pintar = () => { const p = fechaDe(Number(r.off.value) || 0); r.info.textContent = p ? 'Sale ' + fCorta(p) + ' · entrega ' + fCorta(entregaPara(p, r.tipo.value)) + (p < HOY ? ' · ya pasó, no se crea' : '') : ''; r.info.classList.toggle('bad', !!p && p < HOY); };
+    [r.off, r.tipo].forEach((x) => x.addEventListener('input', pintar)); r.pintar = pintar;
+    filas.push(r);
+    lista.append(h('div', { class: 'paq-f' }, r.chk, r.nombre, r.tipo, h('label', { class: 'paq-off' }, r.off, h('span', {}, 'días')), r.info));
+    pintar();
+  };
+  PAQUETE.forEach(agregar);
+  fecha.addEventListener('input', () => filas.forEach((r) => r.pintar()));
+  const crear = () => {
+    const nombre = nom.value.trim(); if (!nombre) { toast('Poné el nombre de la fiesta'); nom.focus(); return; }
+    if (!fecha.value) { toast('Elegí la fecha de la fiesta'); return; }
+    const elegidas = filas.filter((r) => r.chk.checked && r.nombre.value.trim());
+    let pasadas = 0;
+    const nuevas = [];
+    elegidas.forEach((r) => {
+      const publica = fechaDe(Number(r.off.value) || 0);
+      if (publica < HOY) { pasadas++; return; }
+      const tipo = r.tipo.value;
+      nuevas.push({ id: uid(), titulo: nombre + ' · ' + r.nombre.value.trim(), marca: mSel.value, tipo, resps: [], resp: '', estado: 'asignar', publica, entrega: entregaPara(publica, tipo), entregaAuto: true,
+        prioridad: 'Normal', horasEst: 2, horasReal: 0, pedidoPor: ui.yo, brief: '', contenido: '', referencias: '', imagenes: [], devoluciones: [], link: '', creado: HOY, fiesta: { nombre, fecha: fecha.value } });
+    });
+    if (!nuevas.length) { toast('No quedó ninguna pieza para crear'); return; }
+    S.tareas.push(...nuevas);
+    if (alCal.checked) S.fechas.push({ id: uid(), titulo: nombre, tipo: 'Evento', formatos: [], marca: mSel.value, fecha: fecha.value, hora: '', notas: 'Fiesta armada con el paquete de piezas.', resps: [], estado: 'pedido', prioridad: 'Normal' });
+    guardar(); cerrarModal(); render();
+    toast(nuevas.length + ' piezas creadas por asignar' + (pasadas ? ' · ' + pasadas + ' ya habían pasado y no se crearon' : '') + '. Asignalas desde Inicio.');
+  };
+  modal('Nueva fiesta', h('div', { class: 'form' },
+      h('p', { class: 'full ayuda', style: 'margin:0' }, 'Se crean todas las piezas de la fiesta ', h('b', {}, 'por asignar'), ', con la fecha de publicación y la de entrega ya calculadas. Sacá las que no van, cambiá nombres o días, y después las asignás desde Inicio.'),
+      campo('Nombre de la fiesta', nom, true), campo('Marca', mSel), campo('Fecha de la fiesta', fecha),
+      h('div', { class: 'field full' }, h('label', {}, 'Piezas (los días son respecto de la fiesta: −10 = diez días antes)'), lista,
+        h('button', { type: 'button', class: 'btn small', style: 'justify-self:start', onclick: () => { agregar(['', 'Historias', -1]); filas[filas.length - 1].nombre.focus(); } }, '+ Pieza')),
+      h('label', { class: 'full chk' }, alCal, ' Agregar la fiesta al calendario como evento')),
+    h('div', { class: 'sheet-foot' }, h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'), h('button', { class: 'btn primary', onclick: crear }, 'Crear piezas'))));
+  setTimeout(() => nom.focus(), 50);
+}
+
+/* --- Tablero (colección propia): kit de cada marca, objetivo de cada semana y bandeja de pedidos que entran. --- */
+let TAB = new Map(), tabListo = false, tabBloq = false;
+function escucharTablero() {
+  desuscribir.push(db.collection('tablero').onSnapshot((qs) => {
+    const m = new Map(); qs.forEach((d) => m.set(d.id, { ...d.data(), id: d.id }));
+    TAB = m; tabListo = true; tabBloq = false; if (listo) pedirRender();
+  }, (err) => { console.error(err); tabBloq = true; tabListo = true; if (listo) pedirRender(); }));
+}
+function guardarTab(id, data) {
+  TAB.set(id, { ...data, id });
+  if (!db) return;
+  db.collection('tablero').doc(id).set(data).catch((e) => { console.error(e); toast(e && e.code === 'permission-denied' ? 'Falta la regla de Firebase para guardar esto' : 'No se pudo guardar: revisá la conexión'); });
+}
+const avisoReglaTab = () => tabBloq ? h('p', { class: 'warnbox', style: 'margin:0' }, 'Esta parte todavía no guarda: falta pegar la regla de Firebase "tablero". El resto de Marcebra anda igual.') : null;
+
+/* Objetivo de la semana */
+const lunesDe0 = (s) => { const d = parse(s || HOY); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
+function franjaObjetivo(lunes) {
+  lunes = lunes || lunesDe0();
+  if (!tabListo || tabBloq) return null;
+  const o = TAB.get('sem-' + lunes), txt = o && o.texto;
+  if (!txt && !esAdmin()) return null;
+  return h('div', { class: 'objetivo' + (txt ? '' : ' vacio') },
+    h('span', { class: 'kicker' }, lunes === lunesDe0() ? 'Objetivo de esta semana' : 'Objetivo · semana del ' + fCorta(lunes)),
+    txt ? h('b', {}, txt) : h('span', { class: 'muted' }, 'Todavía no hay objetivo. Una línea con lo más importante de la semana ayuda a que todos prioricen lo mismo.'),
+    esAdmin() ? h('button', { class: 'btn small', onclick: () => abrirObjetivo(lunes) }, txt ? 'Cambiar' : 'Poner objetivo') : null);
+}
+function abrirObjetivo(lunes) {
+  const o = TAB.get('sem-' + lunes);
+  const inp = h('input', { id: 'ob-texto', maxlength: '140', value: (o && o.texto) || '', placeholder: 'Ej. Vender Zebra Beach y cerrar el line up de Polentour' });
+  const ok = () => { const texto = inp.value.trim(); guardarTab('sem-' + lunes, { clase: 'semana', lunes, texto, por: ui.yo, ts: Date.now() }); cerrarModal(); render(); toast(texto ? 'Objetivo guardado' : 'Objetivo borrado'); };
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); });
+  modal('Objetivo de la semana del ' + fCorta(lunes), h('div', { class: 'form' }, campo('Lo más importante de esta semana, en una línea', inp, true),
+      h('p', { class: 'full', style: 'margin:0;font-size:12px;color:var(--muted)' }, 'Lo ve todo el equipo arriba del calendario y en su inicio.')),
+    h('div', { class: 'sheet-foot' }, h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'), h('button', { class: 'btn primary', onclick: ok }, 'Guardar'))));
+  setTimeout(() => inp.focus(), 50);
+}
+
+/* Kit de cada marca */
+const CAMPOS_KIT = [
+  ['logos', 'Logos (link de Drive)', 'url'], ['plantillas', 'Plantillas (Canva, Drive…)', 'url'], ['tipos', 'Tipografías', 'text'],
+  ['tono', 'Cómo habla la marca', 'area'], ['ejemplos', 'Piezas que funcionaron (un link por línea)', 'area'], ['notas', 'Otras reglas: qué no hacer, medidas, etc.', 'area'],
+];
+const parseColores = (txt) => String(txt || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const m = l.match(/#[0-9a-f]{3,8}\b/i); return { hex: m ? m[0] : '', nombre: l.replace(m ? m[0] : '', '').replace(/[·:\-–]+\s*$/, '').trim() }; }).filter((c) => c.hex);
+const conLinks = (txt) => String(txt || '').split(/(\s+)/).map((w) => /^https?:\/\//.test(w) ? h('a', { href: w, target: '_blank', rel: 'noopener', class: 'link-out' }, w.length > 48 ? w.slice(0, 45) + '…' : w) : w);
+function vistaMarcas() {
+  const tarjetaKit = (m) => {
+    const k = TAB.get('kit-' + m.id) || {};
+    const cols = parseColores(k.colores);
+    const lleno = cols.length || CAMPOS_KIT.some(([c]) => k[c]);
+    return h('div', { class: 'card kit' },
+      h('div', { class: 'lst-h', style: 'padding:0' }, h('h2', {}, h('i', { class: 'dot', style: 'background:' + m.color }), ' ', m.nombre), esAdmin() && !tabBloq ? h('button', { class: 'btn small', onclick: () => abrirKit(m) }, lleno ? 'Editar' : 'Cargar kit') : null),
+      cols.length ? h('div', { class: 'swatches' }, ...cols.map((c) => h('button', { class: 'sw', title: 'Copiar ' + c.hex, onclick: () => { try { navigator.clipboard.writeText(c.hex); toast('Copiado ' + c.hex); } catch (e) { toast(c.hex); } } },
+        h('i', { style: 'background:' + c.hex }), h('span', {}, c.nombre || c.hex), h('small', {}, c.hex)))) : null,
+      lleno ? h('dl', { class: 'kit-dl' }, ...CAMPOS_KIT.filter(([c]) => k[c]).flatMap(([c, l]) => [h('dt', {}, l.replace(/ \(.*\)$/, '').replace(/:.*$/, '')), h('dd', {}, ...conLinks(k[c]))]))
+        : h('p', { class: 'note', style: 'margin:0' }, esAdmin() ? 'Cargá logos, colores, tipografías y plantillas: así cualquiera que entre tiene todo a mano.' : 'Todavía no cargaron el kit de esta marca.'));
+  };
+  return h('div', { style: 'display:grid;gap:16px' },
+    cabecera('Marcas', 'Logos, colores, tipografías y plantillas de cada marca. Tocá un color para copiar el código.'),
+    avisoReglaTab(),
+    h('div', { class: 'grid2' }, ...MARCAS.map(tarjetaKit)));
+}
+function abrirKit(m) {
+  const k = TAB.get('kit-' + m.id) || {};
+  const colores = h('textarea', { id: 'kit-colores', placeholder: 'Uno por línea, ej.\nNegro #151714\nAmarillo #F5D000', style: 'min-height:80px' }, k.colores || '');
+  const f = {};
+  const campos = CAMPOS_KIT.map(([c, l, tipo]) => { f[c] = tipo === 'area' ? h('textarea', { id: 'kit-' + c, style: 'min-height:60px' }, k[c] || '') : h('input', { id: 'kit-' + c, type: tipo === 'url' ? 'url' : 'text', value: k[c] || '' }); return campo(l, f[c], true); });
+  modal('Kit de ' + m.nombre, h('div', { class: 'form' }, campo('Colores', colores, true), ...campos),
+    h('div', { class: 'sheet-foot' }, h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'), h('button', { class: 'btn primary', onclick: () => {
+      const d = { clase: 'kit', marca: m.id, colores: colores.value.trim(), por: ui.yo, ts: Date.now() };
+      CAMPOS_KIT.forEach(([c]) => { d[c] = f[c].value.trim(); });
+      guardarTab('kit-' + m.id, d); cerrarModal(); render(); toast('Kit de ' + m.nombre + ' guardado');
+    } }, 'Guardar'))));
+}
+
+/* Bandeja de pedidos que entran de afuera del equipo (dueños, encargados, RRPP…). Mica y Agus los aceptan o los rechazan con motivo. */
+const QUIENES = ['Dueños', 'Encargados', 'RRPP', 'Barra', 'Puerta', 'Artista / productora', 'Otro'];
+const entrantes = () => [...TAB.values()].filter((x) => x.clase === 'entrante');
+const entrantesNuevos = () => (tabListo && !tabBloq && esAdmin() ? entrantes().filter((x) => x.estado === 'nuevo') : []);
+const quienPide = (e) => e.de + (e.nombre ? ' · ' + e.nombre : '');
+const ultimoMomento = (e) => !!e.para && Math.round((parse(e.para) - parse(iso(new Date(e.ts)))) / 86400000) <= 2;
+function abrirEntrante() {
+  const de = sel('en-de', QUIENES.map((q) => [q, q]), 'Dueños');
+  const nombre = h('input', { id: 'en-nombre', placeholder: 'Opcional: quién exactamente' });
+  const que = h('textarea', { id: 'en-que', placeholder: 'Qué necesitan, tal como lo pidieron', style: 'min-height:80px' });
+  const para = h('input', { id: 'en-para', type: 'date', value: '' });
+  const mSel = sel('en-marca', MARCAS.map((m) => [m.id, m.nombre]), 'zebra');
+  const urg = h('input', { id: 'en-urg', type: 'checkbox' });
+  modal('Pedido que entra', h('div', { class: 'form' },
+      h('p', { class: 'full ayuda', style: 'margin:0' }, 'Para lo que piden por WhatsApp o en persona. Queda en la bandeja hasta que Mica o Agus lo acepten (y lo pasen a tarea) o lo rechacen con un motivo.'),
+      campo('Quién lo pide', de), campo('Nombre', nombre), campo('Qué necesitan', que, true), campo('Para cuándo', para), campo('Marca', mSel),
+      h('label', { class: 'full chk' }, urg, ' Es urgente')),
+    h('div', { class: 'sheet-foot' }, h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'), h('button', { class: 'btn primary', onclick: () => {
+      const txt = que.value.trim(); if (!txt) { toast('Escribí qué necesitan'); que.focus(); return; }
+      const id = 'ent-' + uid();
+      guardarTab(id, { clase: 'entrante', de: de.value, nombre: nombre.value.trim(), que: txt, para: para.value || '', marca: mSel.value, urgente: urg.checked, estado: 'nuevo', ts: Date.now(), por: ui.yo });
+      cerrarModal(); render(); toast('Entró a la bandeja');
+    } }, 'Guardar'))));
+  setTimeout(() => que.focus(), 50);
+}
+function aceptarEntrante(e) {
+  abrirTarea(null, { titulo: e.que.split('\n')[0].slice(0, 80), contenido: e.que, marca: e.marca, publica: e.para || '', prioridad: e.urgente ? 'Urgente' : 'Normal', entranteId: e.id, brief: 'Lo pidió: ' + quienPide(e) });
+}
+function resolverEntrante(id, campos) {
+  const e = TAB.get(id); if (!e) return;
+  const d = { ...e, ...campos, resueltoPor: ui.yo, resueltoTs: Date.now() }; delete d.id;
+  guardarTab(id, d);
+}
+function rechazarEntrante(e) {
+  const ta = h('textarea', { id: 'en-motivo', placeholder: 'Ej. No llegamos con los tiempos; lo sumamos a la historia del viernes' });
+  modal('Rechazar pedido', h('div', { class: 'form' }, h('p', { class: 'full', style: 'margin:0' }, h('b', {}, quienPide(e)), ': ' + e.que), campo('Motivo (queda registrado)', ta, true)),
+    h('div', { class: 'sheet-foot' }, h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'), h('button', { class: 'btn primary', onclick: () => {
+      const m = ta.value.trim(); if (!m) { toast('Escribí el motivo'); ta.focus(); return; }
+      resolverEntrante(e.id, { estado: 'rechazado', motivo: m }); cerrarModal(); render(); toast('Pedido rechazado');
+    } }, 'Rechazar'))));
+}
+function tarjetaBandeja() {
+  if (!esAdmin() || !tabListo) return null;
+  if (tabBloq) return null;
+  const nuevos = entrantesNuevos().sort((a, b) => (b.urgente - a.urgente) || (a.para || '9999').localeCompare(b.para || '9999'));
+  const mes = HOY.slice(0, 7);
+  const delMes = entrantes().filter((e) => iso(new Date(e.ts)).slice(0, 7) === mes);
+  const um = delMes.filter(ultimoMomento).length;
+  return h('div', { class: 'card lst' },
+    h('div', { class: 'lst-h' }, h('h2', {}, 'Bandeja de pedidos'), h('button', { class: 'btn small', onclick: abrirEntrante }, '+ Pedido que entra')),
+    ...(nuevos.length ? nuevos.map((e) => h('div', { class: 'it' }, h('i', { class: 'dot', style: 'background:' + marca(e.marca).color }),
+      h('div', { class: 'it-t' }, h('span', { class: 'l1' }, e.urgente ? h('span', { class: 'prio Urgente' }, 'Urgente') : null, h('b', {}, quienPide(e))),
+        h('small', {}, e.que + (e.para ? ' · para ' + cuando(e.para) : '') + ' · entró ' + haceCuanto(e.ts))),
+      h('div', { class: 'chips' }, h('button', { class: 'btn small', onclick: () => rechazarEntrante(e) }, 'Rechazar'), h('button', { class: 'btn small primary', onclick: () => aceptarEntrante(e) }, 'Aceptar'))))
+      : [h('p', { class: 'it-vacio' }, 'Nada nuevo. Lo que pidan por WhatsApp o en persona cargalo con “+ Pedido que entra”.')]),
+    delMes.length ? h('p', { class: 'note', style: 'margin:0;padding:8px 16px 12px' }, 'Este mes entraron ' + delMes.length + (delMes.length === 1 ? ' pedido' : ' pedidos') + ' de afuera' + (um ? ' · ' + um + ' de último momento (para 2 días o menos)' : '') + ' · ' + delMes.filter((e) => e.estado === 'rechazado').length + ' rechazados.') : null);
+}
+
+/* --- Preguntas automáticas: lunes "¿qué tenés esta semana?" y viernes "¿qué quedó sin hacer?". Colección propia: checkins. --- */
+let CHK = [], chkListo = false, chkBloq = false;
+function escucharCheckins() {
+  desuscribir.push(db.collection('checkins').onSnapshot((qs) => {
+    const a = []; qs.forEach((d) => a.push({ ...d.data(), id: d.id })); CHK = a; chkListo = true; chkBloq = false; if (listo) pedirRender();
+  }, (err) => { console.error(err); chkBloq = true; chkListo = true; if (listo) pedirRender(); }));
+}
+const PREGUNTAS = { lunes: '¿Qué tenés esta semana y qué te puede trabar?', viernes: '¿Qué quedó sin hacer esta semana y por qué?' };
+const tipoCheckinHoy = () => { const d = parse(HOY).getDay(); return d >= 1 && d <= 4 ? 'lunes' : 'viernes'; };
+const respuesta = (sem, tipo, quien) => CHK.find((c) => c.semana === sem && c.tipo === tipo && c.de === quien);
+const respondenCheckin = () => EQUIPO.filter((p) => !p.jefe);
+function tarjetaCheckin() {
+  if (!chkListo || chkBloq || yo().jefe) return null;
+  const sem = lunesDe0(), tipo = tipoCheckinHoy();
+  if (respuesta(sem, tipo, ui.yo)) return null;
+  const ta = h('textarea', { id: 'ck-texto', placeholder: tipo === 'lunes' ? 'Ej. Tengo el reel de Zebra Beach y 2 carruseles. Me traba que no llegaron las fotos.' : 'Ej. Quedó el carrusel de Kosmos porque esperé el line up hasta el jueves.', style: 'min-height:60px' });
+  const enviar = () => {
+    const texto = ta.value.trim(); if (!texto) { toast('Escribí tu respuesta'); ta.focus(); return; }
+    const id = sem + '-' + tipo + '-' + ui.yo, d = { semana: sem, tipo, de: ui.yo, texto, ts: Date.now() };
+    CHK = [...CHK.filter((c) => c.id !== id), { ...d, id }]; render();
+    db.collection('checkins').doc(id).set(d).then(() => toast('Gracias, quedó guardado')).catch((e) => { console.error(e); CHK = CHK.filter((c) => c.id !== id); render(); toast(e && e.code === 'permission-denied' ? 'Falta la regla de Firebase para guardar esto' : 'No se pudo guardar: revisá la conexión'); });
+  };
+  return h('div', { class: 'card checkin' }, h('p', { class: 'kicker' }, 'Pregunta del ' + tipo + ' · tarda un minuto'), h('h2', {}, PREGUNTAS[tipo]), ta,
+    h('div', { class: 'chips', style: 'justify-content:space-between' }, h('small', { class: 'muted' }, 'Lo leen Manu, Mica y Agus. Sirve para destrabar antes de que se venza algo.'), h('button', { class: 'btn primary', onclick: enviar }, 'Enviar')));
+}
+function vistaCheckins() {
+  const sem = ui.ckSem || lunesDe0();
+  const mover = (k) => { const d = parse(sem); d.setDate(d.getDate() + 7 * k); ui.ckSem = iso(d); guardarUi(); render(); };
+  const gente = respondenCheckin();
+  const n = (tipo) => gente.filter((p) => respuesta(sem, tipo, p.id)).length;
+  const celda = (p, tipo) => { const r = respuesta(sem, tipo, p.id); return h('div', { class: 'ck-r' + (r ? '' : ' falta') }, h('small', { class: 'kicker' }, tipo === 'lunes' ? 'Lunes' : 'Viernes'), r ? h('p', {}, r.texto) : h('p', { class: 'muted' }, 'Sin responder')); };
+  return h('div', { style: 'display:grid;gap:14px' },
+    subCabecera('Preguntas de la semana', 'Lunes: ' + PREGUNTAS.lunes + ' · Viernes: ' + PREGUNTAS.viernes,
+      h('button', { class: 'btn small', onclick: () => mover(-1), 'aria-label': 'Semana anterior' }, '←'), h('b', {}, 'Semana del ' + fCorta(sem)), h('button', { class: 'btn small', onclick: () => mover(1), 'aria-label': 'Semana siguiente' }, '→')),
+    chkBloq ? h('p', { class: 'warnbox', style: 'margin:0' }, 'Todavía no se pueden guardar respuestas: falta pegar la regla de Firebase "checkins".') : null,
+    h('p', { class: 'note', style: 'margin:0' }, 'Respondieron el lunes ' + n('lunes') + ' de ' + gente.length + ' · el viernes ' + n('viernes') + ' de ' + gente.length + '.'),
+    h('div', { class: 'card ck' }, ...gente.map((p) => h('div', { class: 'ck-f' }, h('div', { class: 'ck-p' }, av(p.id), h('b', {}, p.nombre)), celda(p, 'lunes'), celda(p, 'viernes')))));
+}
+
+/* --- Carga por semana: cuántas entregas y horas tiene cada uno en las próximas 4 semanas. --- */
+function cargaSemanas() {
+  const semanas = [0, 1, 2, 3].map((k) => { const l = parse(lunesDe0()); l.setDate(l.getDate() + 7 * k); const f = new Date(l); f.setDate(l.getDate() + 6); return { desde: iso(l), hasta: iso(f), k }; });
+  const en = (t, s) => t.entrega >= s.desde && t.entrega <= s.hasta && t.estado !== 'publicado';
+  const celda = (ts, tope) => {
+    const n = ts.length, hs = Math.round(ts.reduce((a, t) => a + (t.horasEst || 0) / Math.max(1, resps(t).length), 0) * 10) / 10;
+    const cls = !n ? 'cs-0' : n >= tope ? 'cs-bad' : n >= tope - 1 ? 'cs-warn' : 'cs-ok';
+    return h('td', { class: 'n ' + cls }, n ? h('b', {}, n) : '—', n ? h('small', {}, ' · ' + String(hs).replace('.', ',') + ' h') : null);
+  };
+  const etiqueta = (s) => s.k === 0 ? 'Esta semana' : s.k === 1 ? 'La que viene' : 'Del ' + fCorta(s.desde);
+  return h('div', { class: 'card', style: 'display:grid;gap:10px' },
+    h('div', {}, h('h2', {}, 'Próximas 4 semanas'), h('p', { class: 'note' }, 'Entregas que tiene cada uno por semana y horas estimadas. En rojo: llega o pasa su tope; en amarillo: le queda un lugar. Sirve para asignar sabiendo quién tiene espacio.')),
+    h('div', { class: 'table-wrap' }, h('table', { class: 'tbl cs' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Persona'), ...semanas.map((s) => h('th', { class: 'n' }, etiqueta(s))))),
+      h('tbody', {},
+        ...gentesConTope().map((p) => h('tr', {}, h('td', {}, p.nombre), ...semanas.map((s) => celda(trabajos().filter((t) => esDe(t, p.id) && !porAsignar(t) && en(t, s)), topeDe(p.id))))),
+        h('tr', { class: 'cs-asig' }, h('td', {}, 'Por asignar'), ...semanas.map((s) => { const ts = tareasPorAsignar().filter((t) => en(t, s)); return h('td', { class: 'n' }, ts.length || '—'); }))))));
+}
+
+/* --- Tiempos y rondas por persona (para la pestaña Horas) --- */
+function tarjetaTiempos(ts) {
+  const porP = new Map(), rev = new Map();
+  const add = (m, id, k, v) => { const o = m.get(id) || { n: 0, ms: 0, r: 0, rn: 0 }; o[k] += v; m.set(id, o); };
+  ts.forEach((t) => {
+    const hs = histDe(t), i0 = hs.findIndex((x) => x.e === 'pedido' || x.e === 'proceso'), i1 = hs.findIndex((x) => x.e === 'revision');
+    if (i0 >= 0 && i1 > i0) resps(t).forEach((id) => { add(porP, id, 'n', 1); add(porP, id, 'ms', hs[i1].ts - hs[i0].ts); });
+    const rn = rondas(t); if (rn && ENTREGADO.includes(t.estado)) resps(t).forEach((id) => { add(porP, id, 'rn', 1); add(porP, id, 'r', rn); });
+    const tr = tiemposDe(t).revision; if (tr && t.pedidoPor) { add(rev, t.pedidoPor, 'n', 1); add(rev, t.pedidoPor, 'ms', tr); }
+  });
+  const filas = [...porP.entries()].filter(([, m]) => m.n || m.rn);
+  const filasR = [...rev.entries()];
+  return h('div', { class: 'card', style: 'display:grid;gap:10px' },
+    h('div', {}, h('h2', {}, 'Tiempos y rondas'), h('p', { class: 'note' }, 'Se mide solo con los cambios de estado, sin cargar nada. "Hasta entregar": desde que la tiene hasta que la manda a revisión. "Rondas": cuántas versiones necesitó cada pieza hasta quedar aprobada.')),
+    filas.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'tbl' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Persona'), h('th', { class: 'n' }, 'Piezas medidas'), h('th', { class: 'n' }, 'Promedio hasta entregar'), h('th', { class: 'n' }, 'Rondas promedio'))),
+      h('tbody', {}, ...filas.map(([id, m]) => h('tr', {}, h('td', {}, persona(id).nombre), h('td', { class: 'n' }, m.n || '—'), h('td', { class: 'n' }, m.n ? durTxt(m.ms / m.n) : '—'), h('td', { class: 'n' }, m.rn ? String(Math.round(m.r / m.rn * 10) / 10).replace('.', ',') : '—'))))))
+      : h('div', { class: 'empty' }, 'Todavía no hay piezas medidas: los tiempos se empiezan a juntar con los próximos cambios de estado.'),
+    filasR.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'tbl' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Quién revisa'), h('th', { class: 'n' }, 'Piezas'), h('th', { class: 'n' }, 'Tiempo promedio en revisión'))),
+      h('tbody', {}, ...filasR.map(([id, m]) => h('tr', {}, h('td', {}, persona(id).nombre), h('td', { class: 'n' }, m.n), h('td', { class: 'n' }, durTxt(m.ms / m.n))))))) : null);
+}
+
+/* --- Vista Feed: cómo va a quedar la grilla de Instagram de cada marca. --- */
+const FEED_TIPOS = ['Post', 'Carrusel', 'Reel', 'Flyer', 'Fotos', 'Video', 'Diseño'];
+function vistaFeed(segVista) {
+  const m = MARCAS.some((x) => x.id === ui.feedMarca) ? ui.feedMarca : 'zebra';
+  const deTareas = S.tareas.filter((t) => t.marca === m && t.publica && FEED_TIPOS.includes(t.tipo));
+  const deFechas = S.fechas.filter((f) => f.marca === m && f.tipo === 'Publicación' && (f.formatos || []).some((x) => ['Post', 'Carrusel', 'Reel'].includes(x)));
+  const items = [...deTareas.map((t) => ({ o: t, fecha: t.publica, fm: t.tipo })), ...deFechas.map((f) => ({ o: f, fecha: f.fecha, fm: (f.formatos || []).find((x) => ['Post', 'Carrusel', 'Reel'].includes(x)) }))];
+  const prox = items.filter((x) => x.fecha >= HOY).sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const pas = items.filter((x) => x.fecha < HOY).sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 9);
+  const tile = (x, pasado) => h('button', { class: 'ft' + (pasado ? ' pas' : ''), style: '--bcol:' + marca(m).color, onclick: () => abrir(x.o) },
+    h('span', { class: 'ft-top' }, h('small', {}, (pasado ? 'Salió ' : 'Sale ') + fCorta(x.fecha)), h('span', { class: 'cc-fmt k-' + claseFormato(x.fm) }, x.fm)),
+    h('b', {}, x.o.titulo),
+    x.o._fecha ? null : estadoPill(x.o.estado));
+  const chips = h('div', { class: 'chips' }, ...MARCAS.map((x) => h('button', { class: 'chip', 'aria-pressed': String(x.id === m), onclick: () => { ui.feedMarca = x.id; guardarUi(); render(); } }, h('i', { class: 'dot', style: 'background:' + x.color }), ' ', x.nombre)));
+  return h('div', { style: 'display:grid;gap:14px' },
+    cabecera('Feed de ' + marca(m).nombre, 'Así va a quedar la grilla de Instagram: arriba lo que viene, abajo lo último que salió. Sirve para ver si quedan seguidas piezas parecidas.', segVista),
+    chips,
+    h('div', { class: 'feed' }, ...prox.map((x) => tile(x, false)), ...pas.map((x) => tile(x, true))),
+    !items.length ? h('div', { class: 'empty' }, 'No hay posts, carruseles ni reels con fecha de publicación para ' + marca(m).nombre + '.') : null);
+}
+
+/* --- Cronómetro opcional: cada uno cuenta su tiempo en una tarea; al parar se suma a las horas reales. Uno a la vez por persona. --- */
+const corriendo = (t, quien = ui.yo) => !!(t.timers && t.timers[quien]);
+const miTimer = () => S.tareas.find((t) => corriendo(t));
+function pararTimer(t, sinGuardar) {
+  const ini = t.timers && t.timers[ui.yo]; if (!ini) return 0;
+  const hs = Math.max(0.1, Math.round((Date.now() - ini) / 360000) / 10);
+  const nt = { ...t.timers }; delete nt[ui.yo]; t.timers = nt;
+  t.horasReal = Math.round(((t.horasReal || 0) + hs) * 10) / 10;
+  t.tiempos = [...(t.tiempos || []), { por: ui.yo, desde: ini, hasta: Date.now() }].slice(-60);
+  if (!sinGuardar) { guardar(); render(); toast('Sumaste ' + String(hs).replace('.', ',') + ' h a "' + t.titulo + '"'); }
+  return hs;
+}
+function arrancarTimer(t) {
+  S.tareas.filter((o) => o !== t && corriendo(o)).forEach((o) => pararTimer(o, true));
+  t.timers = { ...(t.timers || {}), [ui.yo]: Date.now() };
+  if (t.estado === 'pedido') t.estado = 'proceso';
+  guardar(); render(); toast('Contando tiempo en "' + t.titulo + '"');
+}
+const relojTxt = (ini) => { const m = Math.floor((Date.now() - ini) / 60000); return Math.floor(m / 60) + ':' + pad(m % 60); };
+function bloqueCrono(t, inputHoras) {
+  const caja = h('div', { class: 'field full crono' });
+  const pintar = () => {
+    const on = corriendo(t);
+    caja.replaceChildren(h('label', {}, 'Cronómetro'), h('div', { class: 'chips' },
+      on ? h('button', { class: 'btn small primary', onclick: () => { const hs = pararTimer(t, true); if (inputHoras) inputHoras.value = t.horasReal; guardar(); render(); pintar(); toast('Sumaste ' + String(hs).replace('.', ',') + ' h'); } }, '■ Parar · ' + relojTxt(t.timers[ui.yo]))
+        : h('button', { class: 'btn small', onclick: () => { arrancarTimer(t); pintar(); } }, '▶ Contar tiempo'),
+      h('small', { class: 'muted' }, on ? 'Al parar, se suma a tus horas reales.' : 'Opcional. Si te olvidás de pararlo, corregí las horas a mano.')));
+  };
+  pintar();
+  return caja;
+}
+/* Pastilla flotante con el cronómetro que está corriendo, para pararlo desde cualquier pantalla. */
+let cronoInt = null;
+function pintarCrono() {
+  let el = document.getElementById('crono-pill');
+  const t = listo && ui.yo ? miTimer() : null;
+  if (!t) { if (el) el.remove(); clearInterval(cronoInt); cronoInt = null; return; }
+  if (!el) { el = h('div', { id: 'crono-pill', role: 'status' }); document.body.append(el); }
+  el.replaceChildren(h('button', { class: 'cp-t', onclick: () => abrir(t) }, '⏱ ', h('b', {}, relojTxt(t.timers[ui.yo])), ' · ' + t.titulo), h('button', { class: 'btn small', onclick: () => pararTimer(t) }, 'Parar'));
+  if (!cronoInt) cronoInt = setInterval(() => pintarCrono(), 30000);
+}
+
 /* ===== render ===== */
 function render() {
   ui.vista = vistaValida(ui.vista);
   pintarNav();
-  const v = { inicio: vistaInicio, lomio: vistaLoMio, lista: vistaMis, ruta: vistaRuta, novedades: vistaNovedades, tablero: vistaTablero, calendario: vistaCalendario, pauta: vistaPauta, equipo: vistaEquipo, reuniones: vistaReuniones }[ui.vista];
+  const v = { inicio: vistaInicio, lomio: vistaLoMio, lista: vistaMis, ruta: vistaRuta, novedades: vistaNovedades, tablero: vistaTablero, calendario: vistaCalendario, pauta: vistaPauta, equipo: vistaEquipo, reuniones: vistaReuniones, marcas: vistaMarcas }[ui.vista];
   $('#view').replaceChildren(listo ? v() : h('div', { class: 'empty', style: 'margin-top:40px' }, 'Cargando datos del equipo…'));
   if (listo && tareaLink) {
     const id = tareaLink; tareaLink = '';
@@ -3310,6 +3812,7 @@ function render() {
     const t = trabajoPorId(id);
     if (t) abrir(t); else toast('No encontramos esa tarea. Puede que la hayan borrado.');
   }
+  pintarCrono();
 }
 iniciar();
 </script>
