@@ -605,6 +605,10 @@ details.sec:not([open]) > .sec-h { border-bottom: 0; }
 .cal .day .cc-t { font-size: 12px; }
 .cal { min-width: 980px; grid-template-columns: repeat(7, minmax(140px, 1fr)); }
 .cc-list { gap: 8px; }
+.sin-ent { display: grid; gap: 10px; }
+.sin-ent h2 .n { color: var(--muted); font-weight: 500; }
+.sin-ent-l { display: flex; flex-wrap: wrap; gap: 8px; }
+.sin-ent-l .cc { flex: 0 1 190px; }
 /* balance */
 .stat.area { display: grid; gap: 6px; }
 .stat.area .area-n { font-size: 12px; font-weight: 600; color: var(--fg); }
@@ -1819,17 +1823,17 @@ function vistaCalendario() {
     for (let i = 0; i < 42; i++) { const d = new Date(desde); d.setDate(desde.getDate() + i); dias.push(d); }
     titulo = MESES[m].charAt(0).toUpperCase() + MESES[m].slice(1) + ' ' + y;
   }
-  const verEntregas = ui.calEntregas !== false;
+  /* Cada tarea sale una sola vez: el calendario muestra la fecha de publicación o la de entrega, nunca las dos mezcladas. Producción siempre ve entregas. */
+  const porEntrega = !esAdmin() || ui.calFecha === 'entrega';
   /* Producción no ve las tareas por asignar. */
   const todas = filtrar(S.tareas, true).filter((t) => esAdmin() || !porAsignar(t));
   const ts = todas.filter((t) => t.estado !== 'publicado');
   const fs = S.fechas.filter((f) => (ui.marca === 'todas' || f.marca === ui.marca || f.marca === 'general') && (ui.persona === 'todas' || !resps(f).length || esDe(f, ui.persona)));
   const orden = (a, b) => ((a.f && a.f.hora) || (a.pub || a.f ? '00' : '99')).localeCompare((b.f && b.f.hora) || (b.pub || b.f ? '00' : '99'));
-  /* Producción ve cada tarea una sola vez, en su día de entrega y como tarjeta común (sin publicación ni etiqueta "Entrega"). */
   const prod = !esAdmin();
-  const deTareas = (s) => prod
+  const deTareas = (s) => porEntrega
     ? todas.filter((t) => t.entrega === s).map((t) => ({ t, prod: true }))
-    : [...todas.filter((t) => t.publica === s).map((t) => ({ t, pub: true })), ...(verEntregas ? ts.filter((t) => t.entrega === s && t.publica !== s).map((t) => ({ t })) : [])];
+    : todas.filter((t) => t.publica === s).map((t) => ({ t, pub: true }));
   const enDia = (s) => [...fs.filter((f) => f.fecha === s).map((f) => ({ f })), ...deTareas(s)].sort(orden);
   const mover = (k) => {
     if (semana) { const d = ui.calSem ? parse(ui.calSem) : lunesDe(parse(HOY)); d.setDate(d.getDate() + 7 * k); ui.calSem = iso(d); }
@@ -1846,6 +1850,13 @@ function vistaCalendario() {
     ondrop: (e) => { e.preventDefault(); e.currentTarget.classList.remove('drop'); const a = arrastre; arrastre = null; if (a && a.desde !== s) correrFecha(a.o, a.cual, s); },
   };
   const DOW = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+  /* En la vista Entrega, Mica y Agus ven arriba los pedidos que todavía no tienen día de entrega (de este período o sin fecha). */
+  const isos = dias.map(iso);
+  const sinEnt = prod || !porEntrega ? [] : ts.filter((t) => !t.entrega && !t._fecha && !SIN_ENTREGA.includes(t.tipo) && !hecha(t) && (!t.publica || isos.includes(t.publica)));
+  const franja = sinEnt.length ? h('div', { class: 'card sin-ent' },
+    h('div', {}, h('h2', {}, 'Sin fecha de entrega ', h('span', { class: 'n' }, sinEnt.length)), h('p', { class: 'note' }, pantallaTactil() ? 'Tocá la tarjeta y elegí Mover a… para darle un día.' : 'Arrastrá la tarjeta a un día para ponerle la entrega.')),
+    h('div', { class: 'sin-ent-l' }, ...sinEnt.map((t) => calCard({ t, prod: true })))) : null;
+  const fechaSeg = (v, txt) => h('button', { class: 'chip', 'aria-pressed': String((v === 'entrega') === porEntrega), onclick: () => { ui.calFecha = v; guardarUi(); render(); } }, txt);
   const grilla = semana
     ? h('div', { class: 'cal-wrap' }, h('div', { class: 'week' }, ...dias.map((d, i) => { const s = iso(d); const it = enDia(s);
         return h('div', { class: 'wday' + (s === HOY ? ' today' : '') + (esAdmin() ? ' clickable' : ''), title: esAdmin() ? 'Tocá un espacio libre para crear algo este día' : null, onclick: crear(s), ...zona(s) },
@@ -1870,8 +1881,8 @@ function vistaCalendario() {
       h('button', { class: 'btn small', onclick: () => mover(1), 'aria-label': semana ? 'Semana siguiente' : 'Mes siguiente' }, '→'),
       esAdmin() ? h('button', { class: 'btn primary', onclick: () => abrirFecha(null) }, '+ Fecha') : null),
     h('div', { class: 'chips', style: 'justify-content:space-between;align-items:center' }, filtros(true),
-      prod ? null : h('button', { class: 'chip', 'aria-pressed': String(verEntregas), title: 'Mostrar también los días de entrega de cada pedido', onclick: () => { ui.calEntregas = !verEntregas; guardarUi(); render(); } }, verEntregas ? 'Entregas: se ven' : 'Entregas: ocultas')),
-    grilla, agenda);
+      prod ? null : h('span', { class: 'seg', role: 'group', 'aria-label': 'Qué fecha mostrar', title: 'Publicación: el día que sale cada pieza. Entrega: el día que producción la tiene que presentar.' }, fechaSeg('publica', 'Publicación'), fechaSeg('entrega', 'Entrega'))),
+    franja, grilla, agenda);
 }
 
 function vistaCarga(enTab) {
@@ -2939,6 +2950,12 @@ async function duplicar(t) {
 
 function abrirDia(s) {
   if (!esAdmin()) return;
+  /* En la vista Entrega, el día tocado es la entrega; la publicación se completa después. */
+  if (ui.calFecha === 'entrega') return modal(fCorta(s).replace(/^./, (c) => c.toUpperCase()), h('div', { style: 'display:grid;gap:10px' },
+      h('button', { class: 'btn primary', style: 'justify-content:center;padding:12px', onclick: () => { cerrarModal(); abrirTarea(null, { entrega: s }); } }, 'Nuevo pedido para entregar este día'),
+      h('button', { class: 'btn', style: 'justify-content:center;padding:12px', onclick: () => { cerrarModal(); abrirFecha(null, s); } }, 'Nueva fecha en el calendario (publicación, reunión, evento…)'),
+      h('p', { style: 'margin:0;font-size:12px;color:var(--muted)' }, 'El pedido queda con entrega ' + fCorta(s) + '. La fecha de publicación la cargás en el pedido.')),
+    h('div', { class: 'sheet-foot' }, h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'))));
   const antes = (() => { const d = parse(s); d.setDate(d.getDate() - 1); const r = iso(d); return r < HOY ? (s < HOY ? s : HOY) : r; })();
   modal(fCorta(s).replace(/^./, (c) => c.toUpperCase()), h('div', { style: 'display:grid;gap:10px' },
       h('button', { class: 'btn primary', style: 'justify-content:center;padding:12px', onclick: () => { cerrarModal(); abrirTarea(null, { publica: s, entrega: antes }); } }, 'Nuevo pedido para publicar este día'),
