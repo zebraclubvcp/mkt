@@ -658,6 +658,13 @@ details.sec:not([open]) > .sec-h { border-bottom: 0; }
 .nov-btn[aria-current="page"] { background: var(--ink); color: var(--ink-fg); border-color: var(--ink); }
 .nov-btn .count { font-size: 11px; font-weight: 700; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--bad); color: #fff; line-height: 1.4; text-align: center; }
 .nov-btn .count:empty { display: none; }
+/* Ver como (solo Manu): franja fija arriba mientras mira la app como otra persona. */
+.vercomo-bar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 8px 12px; background: var(--ink); color: var(--ink-fg); font-size: 13px; font-weight: 600; text-align: center; }
+.vercomo-bar[hidden] { display: none; }
+.vercomo-bar .btn { background: var(--surface); color: var(--fg); }
+.vercomo-lista { display: grid; gap: 8px; }
+.vercomo-lista .btn { justify-content: flex-start; text-align: left; gap: 10px; }
+.vercomo-lista small { color: var(--muted); font-weight: 400; }
 .side .nov-btn { justify-content: flex-start; border-radius: var(--r-sm); width: 100%; }
 .side .nov-btn .count { margin-left: auto; }
 /* franja de novedades sin leer en Inicio y Lo mío */
@@ -826,12 +833,13 @@ details.sec:not([open]) > .sec-h { border-bottom: 0; }
     <button class="btn" id="gate-out" hidden>Usar otra cuenta</button>
   </div>
 </div>
+<div class="vercomo-bar" id="vercomo-bar" hidden><span id="vercomo-txt"></span><button class="btn small" type="button" onclick="salirVerComo()">Volver a mi vista</button></div>
 <div class="app">
   <aside class="side" aria-label="Menú">
     <div class="brand"><span class="brand-mark" aria-hidden="true"></span><div><b>Marcebra</b><small>Zebra Club · Kosmos · Before · Zebra Beach</small></div></div>
     <button class="nov-btn" type="button" onclick="ir('novedades')">Novedades<span class="count"></span></button>
     <nav class="nav" id="nav"></nav>
-    <div class="me"><div><b id="me-name">—</b><small id="me-mail"></small></div><span class="sync" id="sync"><i></i>Sincronizado</span><button class="btn small" id="logout">Salir</button></div>
+    <div class="me"><div><b id="me-name">—</b><small id="me-mail"></small></div><span class="sync" id="sync"><i></i>Sincronizado</span><button class="btn small vercomo-btn" type="button" onclick="abrirVerComo()" hidden>Ver como…</button><button class="btn small" id="logout">Salir</button></div>
   </aside>
   <main class="main">
     <div class="main-inner">
@@ -840,6 +848,7 @@ details.sec:not([open]) > .sec-h { border-bottom: 0; }
           <div class="brand"><span class="brand-mark" aria-hidden="true"></span><div><b>Marcebra</b></div></div>
           <span style="display:flex;gap:8px;align-items:center">
             <button class="nov-btn" type="button" onclick="ir('novedades')">Novedades<span class="count"></span></button>
+            <button class="btn small vercomo-btn" type="button" onclick="abrirVerComo()" hidden>Ver como</button>
             <button class="btn small" id="logout-m">Salir</button>
           </span>
         </div>
@@ -977,6 +986,7 @@ function marcarEntregas() {
 const colsActivas = () => [...COLS, ...(esAdmin() && temasListo && !temasBloqueado ? ['temas'] : []), ...(esAdmin() && notasListo && !notasBloqueado ? ['notas'] : []), ...(esAdmin() && reusListo && !reusBloqueado ? ['reuniones'] : [])];
 async function guardar() {
   if (!db) return;
+  if (verComo) { avisoSoloLectura(); return; }
   marcarEntregas();
   /* Se arma la lista de cambios de una sola vez, antes de cualquier espera: si mientras se guarda llega
      una actualización de la base (de otro documento o de otra persona), ya no puede pisar el cambio recién hecho. */
@@ -1193,6 +1203,7 @@ function iniciar() {
     const p = EQUIPO.find((x) => x.email && x.email.toLowerCase() === (u.email || '').toLowerCase());
     if (!p) { cortarEscucha(); db = null; gate('La cuenta ' + u.email + ' no tiene acceso. Pedile a Manu que la agregue.', true); return; }
     ui.yo = p.id;
+    document.querySelectorAll('.vercomo-btn').forEach((b) => { b.hidden = !p.jefe; });
     ui.vista = vistaValida(ui.vista);
     $('#me-name').textContent = p.nombre; $('#me-mail').textContent = u.email;
     $('#gate').hidden = true;
@@ -1259,6 +1270,45 @@ function toast(msg) {
   const t = h('div', { class: 'toast', role: 'status' }, msg); document.body.append(t);
   clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2200);
 }
+/* ===== Ver como (solo Manu) =====
+   Manu mira la app tal cual la ve otra persona del equipo (menú, permisos, sus tareas, sus novedades).
+   Es solo lectura: no se escribe nada en la base mientras está activo, y al salir se recarga la página
+   para descartar cualquier cambio que haya quedado en pantalla. */
+let verComo = '';
+let avisoLecturaT = 0;
+function avisoSoloLectura() {
+  const ahora = Date.now(); if (ahora - avisoLecturaT < 1500) return; avisoLecturaT = ahora;
+  toast('Estás en "Ver como": no se guarda nada');
+}
+(function bloquearEscrituras() {
+  if (!window.firebase || !firebase.firestore) return;
+  const DR = firebase.firestore.DocumentReference && firebase.firestore.DocumentReference.prototype;
+  const CR = firebase.firestore.CollectionReference && firebase.firestore.CollectionReference.prototype;
+  const tapar = (proto, m) => { if (!proto || !proto[m]) return; const orig = proto[m];
+    proto[m] = function (...a) { if (verComo) { avisoSoloLectura(); return Promise.resolve(); } return orig.apply(this, a); }; };
+  ['set', 'update', 'delete'].forEach((m) => tapar(DR, m));
+  tapar(CR, 'add');
+})();
+function abrirVerComo() {
+  const real = EQUIPO.find((p) => p.email && firebase.auth().currentUser && p.email.toLowerCase() === (firebase.auth().currentUser.email || '').toLowerCase());
+  if (!real || !real.jefe) return;
+  const gente = EQUIPO.filter((p) => !p.jefe);
+  modal('Ver como…', h('div', { class: 'form' },
+      h('p', { class: 'full', style: 'margin:0;color:var(--muted)' }, 'Ves la app exactamente como la ve esa persona. Es solo para mirar: nada de lo que toques se guarda.'),
+      h('div', { class: 'full vercomo-lista' }, gente.map((p) => h('button', { class: 'btn', type: 'button', onclick: () => entrarVerComo(p.id) }, av(p.id), h('span', {}, h('b', {}, p.nombre), h('br'), h('small', {}, p.rol)))))),
+    h('div', { class: 'sheet-foot' }, h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'))));
+}
+function entrarVerComo(id) {
+  const p = EQUIPO.find((x) => x.id === id); if (!p) return;
+  verComo = id; ui.yo = id;
+  /* Lo privado de Manu no se muestra: esa persona no lo vería. */
+  if (!p.jefe && S.notas) S.notas = S.notas.filter((n) => !n.privada);
+  $('#vercomo-txt').textContent = 'Estás viendo Marcebra como ' + p.nombre + ' (' + p.rol + ') · no se guarda nada';
+  $('#vercomo-bar').hidden = false;
+  ui.vista = vistaValida(vistaInicial());
+  cerrarModal(); render(); window.scrollTo(0, 0);
+}
+function salirVerComo() { location.reload(); }
 /* Toast con un botón (ej. Deshacer). Queda unos segundos más que el común. */
 function toastAccion(msg, etiqueta, fn, ms = 7000) {
   document.querySelectorAll('.toast').forEach((x) => x.remove());
