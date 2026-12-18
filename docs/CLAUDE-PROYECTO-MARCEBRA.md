@@ -59,3 +59,7 @@ No mandes la lista entera: mandá solo los que cambian (con su `id`) y los nuevo
   "motivo": "..." }
 ```
 Con `acuerdos` en `reuniones` es igual.
+
+## Cómo entregar la propuesta
+Cuando devuelvas la propuesta, primero escribí en 2 a 4 líneas qué cambia, en castellano y sin JSON. Después, un solo bloque de código con el JSON. Cerrá siempre con esta línea:
+"Tocá **Copiar** en el bloque y pegalo en Marcebra → Calendario → Claude → Traer."
