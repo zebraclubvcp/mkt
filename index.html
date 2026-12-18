@@ -1792,7 +1792,7 @@ function aplicarClaude(cambios, subirTope) {
     if (x.op === 'borrar') {
       const d = S[x.col].find((o) => o.id === x.id);
       S[x.col] = S[x.col].filter((o) => o !== d);
-      if (x.col === 'tareas') S.temas.forEach((t) => { if ((t.pedidos || []).includes(x.id)) t.pedidos = t.pedidos.filter((id) => id !== x.id); });
+      if (x.col === 'tareas') sacarDePedidos(x.id);
       cuenta.borradas++; return;
     }
     const campos = { ...x.campos }; const data = campos.data; delete campos.data;
@@ -3723,6 +3723,8 @@ function conversacion(x) {
   return { franja, bloque };
 }
 
+/* Al borrar una tarea, se saca su id de los pedidos de cualquier tema o proyecto (lo usan el formulario y Claude). */
+const sacarDePedidos = (id) => S.temas.forEach((t) => { if ((t.pedidos || []).includes(id)) t.pedidos = t.pedidos.filter((y) => y !== id); });
 /* Valores por defecto y alta de una tarea nueva: los usa el formulario y lo que se aplica desde Claude. */
 const nuevaTarea = (base) => ({ titulo: '', marca: ui.marca !== 'todas' ? ui.marca : 'zebra', tipo: 'Post', resp: '', estado: 'pedido', entrega: dia(3), prioridad: 'Normal', horasEst: 2, horasReal: 0, pedidoPor: ui.yo, brief: '', contenido: '', referencias: '', imagenes: [], devoluciones: [], link: '', publica: '', ...(base || {}) });
 function altaTarea(x) {
@@ -3880,7 +3882,7 @@ function abrirTarea(t, base, op) {
     guardar(); cerrarModal(); render(); toast(nueva ? (porAsignar(x) ? 'Tarea creada. Queda por asignar' : 'Tarea creada y asignada a ' + nombresResp(x)) : antesEstado === 'asignar' && !porAsignar(x) ? 'Asignada a ' + nombresResp(x) : 'Tarea guardada');
   };
   const pie = h('div', { class: 'sheet-foot' },
-    t && admin ? botonPeligro('Eliminar tarea', () => { S.tareas = S.tareas.filter((y) => y !== t); guardar(); cerrarModal(); render(); toast('Tarea eliminada'); }) : null,
+    t && admin ? botonPeligro('Eliminar tarea', () => { S.tareas = S.tareas.filter((y) => y !== t); sacarDePedidos(t.id); guardar(); cerrarModal(); render(); toast('Tarea eliminada'); }) : null,
     h('div', { class: 'right' },
       t ? botonMoverA(t, op && op.cual) : null,
       t && admin ? h('button', { class: 'btn', onclick: () => duplicar(t) }, 'Duplicar') : null,
