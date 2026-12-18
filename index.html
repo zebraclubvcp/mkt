@@ -357,6 +357,34 @@ select.chip { padding-right: 8px; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .toolbar .left, .toolbar .right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .cal-der { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.cl-ops { display: grid; gap: 10px; }
+.cl-op { display: grid; gap: 2px; text-align: left; padding: 12px 14px; justify-items: start; }
+.cl-op small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.cl-prev { display: grid; gap: 16px; }
+.cl-avisos { display: grid; gap: 8px; }
+.cl-aviso { display: grid; gap: 6px; font-size: 13px; background: var(--info-bg); color: var(--fg); border-radius: var(--r-sm); padding: 10px 12px; }
+.cl-aviso.tope { background: var(--warn-bg); }
+.cl-aviso.tope.ok { background: var(--ok-bg); }
+.cl-aviso small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.cl-grp { display: grid; gap: 8px; }
+.cl-grp h3 { font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.cl-grp h3 .n { font-size: 12px; color: var(--muted); font-weight: 500; }
+.cl-row { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; display: grid; gap: 6px; background: var(--surface); }
+.cl-row.rojo { border-color: var(--bad); }
+.cl-row.mal { background: var(--surface-2); }
+.cl-row-h, .cl-sub { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; cursor: pointer; }
+.cl-row-h input, .cl-sub input { margin-top: 3px; width: 18px; height: 18px; }
+.cl-row-h span, .cl-sub span { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.cl-row-h small, .cl-sub small { color: var(--muted); font-size: 12px; }
+.cl-motivo { margin: 0; font-size: 13px; color: var(--muted); font-style: italic; overflow-wrap: anywhere; }
+.cl-err { margin: 0; font-size: 12px; color: var(--bad); background: var(--bad-bg); padding: 6px 8px; border-radius: 8px; }
+.cl-dif { font-size: 13px; display: grid; grid-template-columns: minmax(90px, auto) minmax(0, 1fr); gap: 8px; overflow-wrap: anywhere; }
+.cl-dif .k { color: var(--muted); }
+.cl-dif s { color: var(--muted); }
+.cl-sub { margin-left: 4px; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); font-size: 13px; }
+.cl-sub.rojo { background: var(--bad-bg); }
+.cl-sub.rojo b { color: var(--bad); }
+.cl-sub.mal { opacity: .75; }
 .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
 .seg button { border: 0; background: none; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--ink-fg); }
@@ -1369,7 +1397,8 @@ function armarExport(desde, hasta, cols) {
     valores: {
       estados: ESTADOS.map((e) => e.id), formatos: FORMATOS.slice(), marcas: ['general', ...MARCAS.map((m) => m.id)], tipos: TIPOS.slice(),
       tiposFecha: TIPOS_FECHA.map(([v]) => v), prioridades: PRIORIDADES.slice(),
-      ...(cols.includes('temas') ? { estadosTema: ESTADOS_TEMA.map((e) => e.id), estadosProyecto: ESTADOS_PROY.map((e) => e.id) } : {}),
+      ...(cols.includes('campanias') ? { plataformas: PLATAFORMAS.map(([v]) => v), dataPauta: CAMPOS_PAUTA.map(([k]) => k) } : {}),
+      ...(cols.includes('temas') ? { estadosTema: ESTADOS_TEMA.map((e) => e.id), estadosProyecto: ESTADOS_PROY.map((e) => e.id), categorias: TIPOS_PROY.map((t) => t.id), horizontes: HORIZONTES.map((hz) => hz.id) } : {}),
     },
   };
   cols.forEach((col) => { data[col] = docsClaude(col, desde, hasta).map(paraClaude); });
@@ -1385,8 +1414,15 @@ async function copiarTexto(txt) {
     let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove(); return ok;
   }
 }
-/* Botón "Claude" del calendario. "Traer de Claude" se suma en la próxima fase; mientras tanto va directo a Llevar. */
-function abrirClaude() { abrirLlevarClaude(); }
+/* Botón "Claude" del calendario. Traer es solo para Manu, Mica y Agus, y nunca en Ver como: el resto va directo a Llevar. */
+function abrirClaude() {
+  if (!esAdmin() || verComo) { abrirLlevarClaude(); return; }
+  const op = (titulo, txt, fn) => h('button', { class: 'btn cl-op', type: 'button', onclick: fn }, h('b', {}, titulo), h('small', {}, txt));
+  modal('Claude', h('div', { class: 'cl-ops' },
+      op('Llevar a Claude', 'Copiá lo que ves para trabajarlo en el proyecto Marcebra de Claude.', abrirLlevarClaude),
+      op('Traer de Claude', 'Pegá lo que te devolvió Claude y elegí qué cambios aplicar.', () => abrirTraerClaude())),
+    h('div', { class: 'sheet-foot' }, h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'))));
+}
 function abrirLlevarClaude() {
   const r = mesVisto();
   const desde = h('input', { id: 'cl-desde', type: 'date', value: r.desde, 'data-nofoco': true });
@@ -1420,6 +1456,281 @@ function abrirLlevarClaude() {
       h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'),
       h('button', { class: 'btn', onclick: descargar }, 'Descargar'),
       h('button', { class: 'btn primary', onclick: copiar }, 'Copiar'))));
+}
+
+/* ----- Traer de Claude: leer y validar la propuesta (no escribe nada) ----- */
+function abrirTraerClaude(txtIni) {
+  if (!esAdmin() || verComo) return;
+  const ta = h('textarea', { id: 'cl-pegar', rows: 8, placeholder: 'Pegá acá lo que te devolvió Claude (el bloque marcebraPropuesta)', style: 'min-height:180px;font-size:13px' });
+  if (txtIni) ta.value = txtIni;
+  const err = h('p', { class: 'full warnbox', hidden: true, style: 'margin:0' });
+  const arch = h('input', { type: 'file', accept: '.md,.json,.txt,text/plain,text/markdown,application/json', hidden: true, onchange: () => {
+    const f = arch.files && arch.files[0]; if (!f) return;
+    const rd = new FileReader(); rd.onload = () => { ta.value = String(rd.result || ''); err.hidden = true; }; rd.onerror = () => toast('No se pudo leer el archivo'); rd.readAsText(f);
+  } });
+  const ver = () => {
+    const p = leerPropuesta(ta.value);
+    if (p.error) { err.textContent = p.error; err.hidden = false; return; }
+    vistaPreviaClaude(p, ta.value);
+  };
+  modal('Traer de Claude', h('div', { class: 'form' },
+      h('p', { class: 'full', style: 'margin:0;color:var(--muted)' }, 'Antes de aplicar vas a ver cada cambio y elegir cuáles van.'),
+      h('div', { class: 'field full' }, h('label', { for: ta.id }, 'Lo que devolvió Claude'), ta), err, arch),
+    h('div', { class: 'sheet-foot' },
+      h('button', { class: 'btn', type: 'button', onclick: () => arch.click() }, 'Subir archivo'),
+      h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'), h('button', { class: 'btn primary', onclick: ver }, 'Ver propuesta'))));
+}
+/* Acepta texto alrededor o un bloque ```json```: busca "marcebraPropuesta", vuelve a su { y busca dónde cierra sin confundirse con llaves dentro de textos. */
+function leerPropuesta(txt) {
+  txt = String(txt || '');
+  const k = txt.indexOf('"marcebraPropuesta"');
+  if (k < 0) return { error: 'No encontré una propuesta de Claude en lo que pegaste. Tiene que tener "marcebraPropuesta".' };
+  const ini = txt.lastIndexOf('{', k);
+  if (ini < 0) return { error: 'La propuesta está cortada: copiala entera desde Claude.' };
+  let prof = 0, enStr = false, esc = false, fin = -1;
+  for (let i = ini; i < txt.length; i++) {
+    const ch = txt[i];
+    if (enStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') enStr = false; continue; }
+    if (ch === '"') enStr = true; else if (ch === '{') prof++; else if (ch === '}' && !--prof) { fin = i; break; }
+  }
+  if (fin < 0) return { error: 'La propuesta está cortada: copiala entera desde Claude.' };
+  let p;
+  try { p = JSON.parse(txt.slice(ini, fin + 1)); } catch (e) { return { error: 'La propuesta tiene un error de formato. Pedile a Claude que la mande de nuevo.' }; }
+  if (!p || !Array.isArray(p.cambios)) return { error: 'La propuesta no trae la lista de cambios.' };
+  return { cambios: p.cambios, avisos: Array.isArray(p.avisos) ? p.avisos.filter((a) => typeof a === 'string' && a.trim()) : [] };
+}
+const esPersona = (id) => EQUIPO.some((p) => p.id === id) || S.freelancers.some((f) => f.id === id);
+const fechaOk = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && iso(parse(v)) === v;
+const VAL = {
+  txt: (v) => (typeof v === 'string' ? null : 'tiene que ser texto'),
+  titulo: (v) => (typeof v === 'string' && v.trim() ? null : 'no puede quedar vacío'),
+  fecha: (v) => (fechaOk(v) ? null : 'fecha inválida (tiene que ser AAAA-MM-DD)'),
+  fechaOpc: (v) => (v === '' || fechaOk(v) ? null : 'fecha inválida (tiene que ser AAAA-MM-DD)'),
+  mes: (v) => (v === '' || (typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v)) ? null : 'mes inválido (tiene que ser AAAA-MM)'),
+  hora: (v) => (v === '' || (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v)) ? null : 'hora inválida (tiene que ser HH:MM)'),
+  num: (v) => (typeof v === 'number' && isFinite(v) && v >= 0 ? null : 'tiene que ser un número (0 o más)'),
+  uno: (lista) => (v) => (lista().includes(v) ? null : '"' + v + '" no es un valor de la app'),
+  varios: (lista) => (v) => (Array.isArray(v) && v.every((x) => lista().includes(x)) ? null : 'tiene valores que no son de la app'),
+  personas: (quien) => (v) => (Array.isArray(v) && v.every((id) => quien(id)) ? null : (Array.isArray(v) ? 'hay alguien que no es del equipo: ' + v.filter((id) => !quien(id)).join(', ') : 'tiene que ser una lista de personas')),
+};
+const marcasIds = () => MARCAS.map((m) => m.id), marcasG = () => ['general', ...marcasIds()];
+const esAdminId = (id) => !!(EQUIPO.find((p) => p.id === id) || {}).admin;
+/* Campos que Claude puede tocar en cada colección (los mismos que guarda cada pantalla). "data", "pasos" y "acuerdos" se mezclan aparte. */
+const CAMPOS_CLAUDE = {
+  tareas: { titulo: VAL.titulo, marca: VAL.uno(marcasIds), tipo: VAL.uno(() => TIPOS), resps: VAL.personas(esPersona), entrega: VAL.fecha, publica: VAL.fechaOpc, prioridad: VAL.uno(() => PRIORIDADES),
+    horasEst: VAL.num, horasReal: VAL.num, estado: VAL.uno(() => ESTADOS.map((e) => e.id)), brief: VAL.txt, contenido: VAL.txt, referencias: VAL.txt, link: VAL.txt },
+  fechas: { titulo: VAL.titulo, tipo: VAL.uno(() => TIPOS_FECHA.map(([v]) => v)), formatos: VAL.varios(() => FORMATOS), marca: VAL.uno(marcasG), fecha: VAL.fecha, hora: VAL.hora, notas: VAL.txt,
+    resps: VAL.personas(esPersona), estado: VAL.uno(() => ESTADOS.filter((e) => e.id !== 'asignar').map((e) => e.id)), prioridad: VAL.uno(() => PRIORIDADES), horasEst: VAL.num, horasReal: VAL.num },
+  campanias: { nombre: VAL.titulo, marca: VAL.uno(marcasIds), plataforma: VAL.uno(() => PLATAFORMAS.map(([v]) => v)), inicio: VAL.fecha, fin: VAL.fecha, presupuesto: VAL.num, objetivo: VAL.txt, data: 'data' },
+  temas: { titulo: VAL.titulo, estado: VAL.uno(() => ESTADOS_TEMA.map((e) => e.id)), limite: VAL.fechaOpc, detalle: VAL.txt, decision: VAL.txt, resps: VAL.personas(esAdminId) },
+  proyecto: { titulo: VAL.titulo, objetivo: VAL.txt, categoria: VAL.uno(() => TIPOS_PROY.map((t) => t.id)), marca: VAL.uno(marcasG), resps: VAL.personas(esPersona), mes: VAL.mes,
+    horizonte: VAL.uno(() => HORIZONTES.map((hz) => hz.id)), estado: VAL.uno(() => ESTADOS_PROY.map((e) => e.id)), pasos: 'lista' },
+  reuniones: { fecha: VAL.fecha, titulo: VAL.titulo, asistentes: VAL.personas(esPersona), notas: VAL.txt, acuerdos: 'lista' },
+};
+const COLS_CLAUDE = ['tareas', 'fechas', 'campanias', 'temas', 'reuniones'];
+const CLASE_NOMBRE = { tareas: 'Tarea', fechas: 'Fecha', campanias: 'Campaña', temas: 'Tema', proyecto: 'Proyecto', reuniones: 'Reunión' };
+const ETIQ_CLAUDE = { titulo: 'Título', marca: 'Marca', tipo: 'Tipo', resps: 'Responsables', entrega: 'Entrega', publica: 'Publicación', prioridad: 'Prioridad', horasEst: 'Horas estimadas', horasReal: 'Horas reales',
+  estado: 'Estado', brief: 'Brief', contenido: 'Contenido', referencias: 'Referencias', link: 'Link', formatos: 'Formatos', fecha: 'Fecha', hora: 'Hora', notas: 'Notas', nombre: 'Nombre', plataforma: 'Plataforma',
+  inicio: 'Inicio', fin: 'Fin', presupuesto: 'Presupuesto', objetivo: 'Objetivo', limite: 'Límite', detalle: 'Detalle', decision: 'Decisión', categoria: 'Categoría', mes: 'Mes', horizonte: 'Horizonte',
+  asistentes: 'Asistentes', pasos: 'Pasos', acuerdos: 'Acuerdos', texto: 'Texto', resp: 'Responsable' };
+const etiq = (k) => ETIQ_CLAUDE[k] || (CAMPOS_PAUTA.find(([c]) => c === k) || [, k])[1].replace(/ \(.*\)$/, '');
+/* Cómo queda el documento con el cambio (para comparar y calcular topes). Con resps nuevos, resp se completa con el primero. */
+const resultadoClaude = (x) => ({ ...(x.doc || {}), ...x.campos, ...('resps' in x.campos ? { resp: x.campos.resps[0] || '' } : {}) });
+const igualClaude = (a, b) => JSON.stringify(ordenado(a === undefined ? '' : a)) === JSON.stringify(ordenado(b === undefined ? '' : b));
+/* Pasos y acuerdos: Claude manda solo los que cambian (con id) y los nuevos (sin id). Los cumplidos no se tocan. "quitar" sale destildado. */
+function validarLista(k, v, actual) {
+  if (!Array.isArray(v)) return { error: 'tiene que ser una lista' };
+  const subs = [], vistos = new Set();
+  v.forEach((it) => {
+    const s = { lista: k, on: true, errores: [], campos: {} };
+    const mal = (m) => s.errores.push(m);
+    if (!it || typeof it !== 'object' || Array.isArray(it)) { mal('No se entiende'); s.accion = 'nuevo'; subs.push(s); return; }
+    const extra = Object.keys(it).filter((q) => !['id', 'texto', 'resp', 'fecha', 'quitar'].includes(q));
+    if (extra.length) mal('Campo que no se cambia desde Claude: ' + extra.join(', '));
+    if (it.id != null) {
+      s.item = actual.find((a) => a.id === it.id);
+      if (!s.item) mal('No existe (¿lo sacaron?)');
+      else if (s.item.hecho) mal('Ya está cumplido: no se cambia');
+      if (vistos.has(it.id)) mal('Está repetido en la propuesta'); vistos.add(it.id);
+      s.accion = it.quitar === true ? 'quitar' : 'cambio';
+    } else { s.accion = 'nuevo'; if (it.quitar) mal('No se puede quitar algo que no existe'); }
+    if (s.accion !== 'quitar') {
+      if ('texto' in it) { if (typeof it.texto === 'string' && it.texto.trim()) s.campos.texto = it.texto.trim(); else mal('El texto no puede quedar vacío'); }
+      else if (s.accion === 'nuevo') mal('Falta el texto');
+      if ('resp' in it) { if (it.resp === '' || esPersona(it.resp)) s.campos.resp = it.resp; else mal('"' + it.resp + '" no es del equipo'); }
+      if ('fecha' in it) { if (VAL.fechaOpc(it.fecha)) mal('Fecha inválida (tiene que ser AAAA-MM-DD)'); else s.campos.fecha = it.fecha; }
+      if (s.accion === 'cambio' && s.item && !s.errores.length && Object.keys(s.campos).every((q) => igualClaude(s.campos[q], s.item[q]))) return;
+    }
+    s.on = !s.errores.length && s.accion !== 'quitar';
+    subs.push(s);
+  });
+  return { subs };
+}
+function validarCambio(c, n, vistos) {
+  const x = { n, errores: [], campos: {}, difs: [], subs: [], motivo: '', on: false };
+  const mal = (m) => x.errores.push(m);
+  const cerrar = () => {
+    x.grupo = x.errores.length ? 'invalido' : x.conflicto ? 'conflicto' : x.op === 'crear' ? 'nueva' : x.op === 'borrar' ? 'borrar' : 'cambio';
+    x.on = x.grupo === 'nueva' || x.grupo === 'cambio';
+    /* Solo lo que se puede aplicar "ocupa" el documento: un cambio inválido no bloquea a otro correcto sobre lo mismo. */
+    if (x.grupo !== 'invalido' && x.doc) vistos.add(x.col + '/' + x.id);
+    return x;
+  };
+  if (!c || typeof c !== 'object' || Array.isArray(c)) { mal('No se entiende este cambio'); return cerrar(); }
+  Object.assign(x, { op: c.op, col: c.col, motivo: typeof c.motivo === 'string' ? c.motivo.trim() : '' });
+  if (!['crear', 'modificar', 'borrar'].includes(c.op)) mal('Operación desconocida: ' + (c.op || 'falta "op"'));
+  if (c.col === 'comentarios') mal('Los comentarios no se cambian desde Claude');
+  else if (c.col === 'notas') mal('Las notas no se cambian desde Claude');
+  else if (!COLS_CLAUDE.includes(c.col)) mal('Sección desconocida: ' + (c.col || 'falta "col"'));
+  if (x.errores.length) return cerrar();
+  if (c.op !== 'crear') {
+    x.id = c.id; x.doc = (typeof c.id === 'string' && S[c.col].find((o) => o.id === c.id)) || null;
+    if (!x.doc) mal('No existe (¿lo borraron?)');
+    else if (vistos.has(c.col + '/' + c.id)) mal('Ya hay otro cambio para esto en la propuesta');
+    else if (!c.base || c.base !== huella(x.doc)) x.conflicto = true;
+  }
+  const proyecto = c.op === 'crear' ? c.col === 'temas' && !!c.campos && c.campos.tipo === 'proyecto' : !!x.doc && x.doc.tipo === 'proyecto';
+  x.clase = proyecto ? 'proyecto' : c.col;
+  if (c.op === 'borrar' || x.errores.length) return cerrar();
+  const campos = c.campos;
+  if (!campos || typeof campos !== 'object' || Array.isArray(campos)) { mal('No trae los campos'); return cerrar(); }
+  const reglas = CAMPOS_CLAUDE[x.clase];
+  for (const [k, v] of Object.entries(campos)) {
+    if (k === 'tipo' && proyecto && c.op === 'crear') continue;
+    const r = reglas[k];
+    if (!r) { mal('Campo que no se cambia desde Claude: ' + k); continue; }
+    if (r === 'data') {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) { mal('Data de pauta: tiene que ser un bloque de campos'); continue; }
+      const d = {};
+      for (const [q, w] of Object.entries(v)) {
+        const def = CAMPOS_PAUTA.find(([z]) => z === q);
+        if (!def) mal('Data de pauta: campo que no se cambia desde Claude: ' + q);
+        else if (def[2] === 'number' ? !(w === '' || !VAL.num(w)) : typeof w !== 'string') mal(etiq(q) + ': ' + (def[2] === 'number' ? 'tiene que ser un número (0 o más)' : 'tiene que ser texto'));
+        else d[q] = typeof w === 'string' ? w.trim() : w;
+      }
+      x.campos.data = d;
+    } else if (r === 'lista') {
+      const l = validarLista(k, v, (x.doc && x.doc[k]) || []);
+      if (l.error) mal(etiq(k) + ': ' + l.error); else x.subs.push(...l.subs);
+    } else { const e = r(v); if (e) mal(etiq(k) + ': ' + e); else x.campos[k] = typeof v === 'string' && k !== 'contenido' && k !== 'brief' && k !== 'notas' && k !== 'detalle' ? v.trim() : v; }
+  }
+  if (x.errores.length) return cerrar();
+  /* Reglas de la app: sin responsables, la tarea queda Por asignar; con alguien, deja de estarlo. Si se mueve la entrega, deja de seguir sola a la publicación. */
+  if (x.col === 'tareas') {
+    const res = resultadoClaude(x);
+    if (c.op === 'crear' || 'resps' in x.campos || 'estado' in x.campos) {
+      if (!resps(res).length) { if (res.estado !== 'asignar') x.campos.estado = 'asignar'; }
+      else if (!res.estado || res.estado === 'asignar') x.campos.estado = 'pedido';
+    }
+    if ('entrega' in x.campos) x.campos.entregaAuto = false;
+  }
+  const res = resultadoClaude(x);
+  if (c.op === 'crear') {
+    const falta = { tareas: ['titulo'], fechas: ['titulo', 'fecha'], campanias: ['nombre', 'inicio'], temas: ['titulo'], proyecto: ['titulo'], reuniones: ['fecha'] }[x.clase].filter((k) => !(k in x.campos));
+    if (falta.length) mal('Para crear falta: ' + falta.map(etiq).join(', '));
+    if (x.subs.some((s) => s.accion !== 'nuevo')) mal('Algo nuevo no puede traer pasos o acuerdos que ya existen');
+  }
+  if (x.col === 'campanias' && res.inicio && res.fin && res.fin < res.inicio) mal('La campaña termina antes de empezar');
+  /* Diferencias campo por campo (entregaAuto no se muestra: es interno). */
+  for (const k of Object.keys(x.campos)) {
+    if (k === 'entregaAuto') continue;
+    if (k === 'data') { const antes = (x.doc && x.doc.data) || {}; Object.keys(x.campos.data).forEach((q) => { if (!igualClaude(antes[q], x.campos.data[q])) x.difs.push({ k: q, data: true, antes: antes[q], despues: x.campos.data[q] }); }); continue; }
+    const antes = x.doc ? (k === 'resps' ? resps(x.doc) : x.doc[k]) : undefined;
+    if (!x.doc || !igualClaude(antes, x.campos[k])) x.difs.push({ k, antes, despues: x.campos[k] });
+  }
+  if (c.op === 'modificar' && !x.errores.length && !x.difs.length && !x.subs.length) mal('No cambia nada');
+  return cerrar();
+}
+/* Topes: con lo tildado, cuántas tareas activas le quedarían a cada uno. Solo avisa a quien la propuesta le suma y lo pasa de su tope. */
+function topesClaude(cambios) {
+  const delta = new Map(), suman = new Map();
+  cambios.filter((x) => x.on && x.col === 'tareas' && x.grupo !== 'invalido').forEach((x) => {
+    const antes = x.doc && ACTIVOS.includes(x.doc.estado) ? resps(x.doc) : [];
+    const res = x.op === 'borrar' ? null : resultadoClaude(x);
+    const desp = res && ACTIVOS.includes(res.estado) ? resps(res) : [];
+    antes.forEach((id) => delta.set(id, (delta.get(id) || 0) - 1));
+    desp.forEach((id) => { delta.set(id, (delta.get(id) || 0) + 1); if (!antes.includes(id)) { if (!suman.has(id)) suman.set(id, []); suman.get(id).push(x); } });
+  });
+  return [...delta].filter(([id, d]) => d > 0 && conTope(id))
+    .map(([id, d]) => ({ id, n: activasDe(id).length + d, tope: topeDe(id), suman: suman.get(id) || [] }))
+    .filter((a) => a.n > a.tope);
+}
+/* Cómo se muestra un valor en la vista previa. */
+function valorClaude(x, k, v, data) {
+  if (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) return '—';
+  if (data) return k === 'presupuestoDiario' ? ars(v) : String(v);
+  if (k === 'resps' || k === 'asistentes') return v.map((id) => persona(id).nombre).join(', ');
+  if (k === 'resp') return persona(v).nombre;
+  if (k === 'estado') return ((x.col === 'temas' ? (x.clase === 'proyecto' ? ESTADOS_PROY : ESTADOS_TEMA) : ESTADOS).find((e) => e.id === v) || { nombre: v }).nombre;
+  if (k === 'marca') return marca(v).nombre;
+  if (k === 'categoria') return (TIPOS_PROY.find((t) => t.id === v) || { nombre: v }).nombre;
+  if (k === 'horizonte') return (HORIZONTES.find((hz) => hz.id === v) || { nombre: v }).nombre;
+  if (['entrega', 'publica', 'fecha', 'inicio', 'fin', 'limite'].includes(k) && fechaOk(v)) return fCorta(v);
+  if (k === 'presupuesto') return ars(v);
+  if (Array.isArray(v)) return v.join(', ');
+  const s = String(v); return s.length > 140 ? s.slice(0, 137) + '…' : s;
+}
+function vistaPreviaClaude(prop, txtOriginal) {
+  if (!esAdmin() || verComo) return;
+  const vistos = new Set();
+  const cambios = prop.cambios.map((c, i) => validarCambio(c, i + 1, vistos));
+  const subirTope = new Map(); /* id → tildado: "Subir tope de X a N" es un cambio más, se aplica junto con el resto */
+  const cuerpo = h('div', { class: 'cl-prev' });
+  const btnAplicar = h('button', { class: 'btn primary', disabled: true, title: 'Se habilita en la próxima actualización' });
+  const GRUPOS = [
+    ['nueva', '🟢 Nuevas'], ['cambio', '🟡 Cambios'], ['borrar', '🔴 A borrar'],
+    ['conflicto', '⚠️ Cambió mientras lo trabajabas'], ['invalido', '❌ No se puede aplicar'],
+  ];
+  const titulo = (x) => { const r = resultadoClaude(x); return r.titulo || r.nombre || (x.doc && (x.doc.titulo || x.doc.nombre)) || CLASE_NOMBRE[x.clase] || 'Cambio ' + x.n; };
+  const tilde = (on, dis, fn, lbl) => h('input', { type: 'checkbox', checked: on || null, disabled: dis || null, 'aria-label': lbl, onchange: (e) => { fn(e.target.checked); pintar(); } });
+  const fila = (x) => {
+    const dis = x.grupo === 'invalido';
+    const difs = x.grupo === 'borrar' ? [h('div', { class: 'cl-dif' }, 'Se borra' + (x.doc && (x.doc.entrega || x.doc.fecha) ? ' · ' + fCorta(x.doc.entrega || x.doc.fecha) : ''))]
+      : x.difs.map((d) => h('div', { class: 'cl-dif' }, h('span', { class: 'k' }, etiq(d.k) + (d.data ? ' (pauta)' : '')),
+          x.op === 'crear' ? h('span', {}, valorClaude(x, d.k, d.despues, d.data))
+            : h('span', {}, h('s', {}, valorClaude(x, d.k, d.antes, d.data)), ' → ', h('b', {}, valorClaude(x, d.k, d.despues, d.data)))));
+    const subs = x.subs.map((s) => {
+      const base = s.item || {};
+      const txt = s.campos.texto || base.texto || '(sin texto)';
+      const det = s.accion === 'quitar' ? 'Se quita' : s.accion === 'nuevo' ? 'Nuevo' + (s.campos.resp ? ' · ' + persona(s.campos.resp).nombre : '') + (s.campos.fecha ? ' · ' + fCorta(s.campos.fecha) : '')
+        : Object.keys(s.campos).filter((q) => q !== 'texto' || s.campos.texto !== base.texto).map((q) => etiq(q) + ': ' + valorClaude(x, q, base[q]) + ' → ' + valorClaude(x, q, s.campos[q])).join(' · ');
+      return h('label', { class: 'cl-sub' + (s.accion === 'quitar' ? ' rojo' : '') + (s.errores.length ? ' mal' : '') },
+        tilde(s.on, dis || s.errores.length, (v) => { s.on = v; }, txt),
+        h('span', {}, h('b', {}, etiq(s.lista).replace(/s$/, '') + ': ' + txt), h('small', {}, s.errores.length ? s.errores.join(' · ') : det)));
+    });
+    return h('div', { class: 'cl-row' + (x.grupo === 'borrar' ? ' rojo' : '') + (dis ? ' mal' : '') },
+      h('label', { class: 'cl-row-h' }, tilde(x.on, dis, (v) => { x.on = v; }, titulo(x)),
+        h('span', {}, h('b', {}, titulo(x)), h('small', {}, (CLASE_NOMBRE[x.clase] || 'Cambio') + (x.op === 'crear' ? (['temas', 'proyecto'].includes(x.clase) ? ' nuevo' : ' nueva') : '')))),
+      x.motivo ? h('p', { class: 'cl-motivo' }, 'Claude: ' + x.motivo) : null,
+      x.errores.length ? h('p', { class: 'cl-err' }, x.errores.join(' · ')) : null,
+      x.grupo === 'conflicto' ? h('p', { class: 'cl-err' }, 'Alguien lo cambió después de que lo llevaste a Claude. Abajo ves cómo está ahora → lo que propone Claude.') : null,
+      ...difs, ...subs);
+  };
+  function pintar() {
+    const topes = topesClaude(cambios);
+    [...subirTope.keys()].forEach((id) => { if (!topes.some((a) => a.id === id)) subirTope.delete(id); });
+    const avisos = [...prop.avisos.map((a) => h('div', { class: 'cl-aviso' }, h('span', {}, 'Claude: ' + a))),
+      ...topes.map((a) => {
+        const puede = a.n <= 20;
+        return h('div', { class: 'cl-aviso tope' + (subirTope.get(a.id) ? ' ok' : '') },
+          h('span', {}, nombre1(a.id) + ' quedaría con ' + a.n + ' tareas, su tope es ' + a.tope + '.',
+            a.suman.length ? h('small', {}, 'Le suman: ' + a.suman.map(titulo).join(', ') + '. Podés destildar alguna o subirle el tope.') : null),
+          puede ? h('label', { class: 'cm-op' }, tilde(!!subirTope.get(a.id), false, (v) => subirTope.set(a.id, v), 'Subir tope de ' + nombre1(a.id)), 'Subir tope de ' + nombre1(a.id) + ' a ' + a.n) : null);
+      })];
+    const grupos = GRUPOS.map(([g, nom]) => { const xs = cambios.filter((x) => x.grupo === g); return xs.length ? h('section', { class: 'cl-grp' }, h('h3', {}, nom, h('span', { class: 'n' }, xs.length)), ...xs.map(fila)) : null; });
+    cuerpo.replaceChildren(
+      avisos.length ? h('div', { class: 'cl-avisos' }, ...avisos) : null,
+      cambios.length ? null : h('div', { class: 'empty' }, 'La propuesta no trae cambios.'),
+      ...grupos);
+    const n = cambios.filter((x) => x.on && x.grupo !== 'invalido').length + [...subirTope.values()].filter(Boolean).length;
+    btnAplicar.textContent = n ? 'Aplicar ' + n + (n === 1 ? ' cambio' : ' cambios') : 'Nada tildado';
+  }
+  pintar();
+  modal('Propuesta de Claude', cuerpo,
+    h('div', { class: 'sheet-foot' },
+      h('button', { class: 'btn', onclick: () => abrirTraerClaude(txtOriginal) }, '← Volver'),
+      h('div', { class: 'right' }, h('small', { style: 'color:var(--muted);align-self:center' }, 'Aplicar llega en la próxima actualización'), h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'), btnAplicar)),
+    { panel: true });
 }
 /* Toast con un botón (ej. Deshacer). Queda unos segundos más que el común. */
 function toastAccion(msg, etiqueta, fn, ms = 7000) {
@@ -2178,6 +2489,7 @@ function semaforo(c) {
   if (peor >= 0.7) return { cls: 'p-warn', txt: 'Atención' };
   return { cls: 'p-bad', txt: 'Mal' };
 }
+const PLATAFORMAS = [['Meta', 'Meta (Instagram / Facebook)'], ['TikTok', 'TikTok'], ['Google', 'Google'], ['Otra', 'Otra']];
 const CAMPOS_PAUTA = [
   ['pieza', 'Pieza a pautar (link de Drive o del post)', 'url'],
   ['copy', 'Copy / texto del anuncio', 'area'],
@@ -3518,7 +3830,7 @@ function abrirCampania(c) {
   const f = {
     nombre: h('input', { id: 'c-nombre', value: x.nombre, placeholder: 'Ej. Preventa Halloween' }),
     marca: sel('c-marca', MARCAS.map((m) => [m.id, m.nombre]), x.marca),
-    plataforma: sel('c-plat', [['Meta', 'Meta (Instagram / Facebook)'], ['TikTok', 'TikTok'], ['Google', 'Google'], ['Otra', 'Otra']], x.plataforma),
+    plataforma: sel('c-plat', PLATAFORMAS, x.plataforma),
     inicio: h('input', { id: 'c-ini', type: 'date', value: x.inicio }), fin: h('input', { id: 'c-fin', type: 'date', value: x.fin }),
     presupuesto: h('input', { id: 'c-pres', type: 'number', min: '0', value: x.presupuesto || '' }),
     objetivo: h('input', { id: 'c-obj', value: x.objetivo, placeholder: 'Ej. Vender entradas de preventa' }),
