@@ -356,6 +356,7 @@ select.chip { padding-right: 8px; }
 .kpi.zero b { color: var(--muted); opacity: .6; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .toolbar .left, .toolbar .right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cal-der { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
 .seg button { border: 0; background: none; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--ink-fg); }
@@ -1309,6 +1310,109 @@ function entrarVerComo(id) {
   cerrarModal(); render(); window.scrollTo(0, 0);
 }
 function salirVerComo() { location.reload(); }
+
+/* ===== Claude: llevar y traer =====
+   "Llevar a Claude" arma un bloque de texto (una línea para Claude + un JSON) con lo que la persona ve, para copiarlo
+   o descargarlo y trabajarlo en el proyecto Marcebra de Claude. No escribe nada en la base.
+   Cada documento viaja con su huella (base): al traer la propuesta se compara para no pisar cambios hechos mientras tanto. */
+const ordenado = (v) => Array.isArray(v) ? v.map(ordenado) : v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { o[k] = ordenado(v[k]); return o; }, {}) : v;
+function huella(o) {
+  const s = JSON.stringify(ordenado(limpio(o)));
+  let x = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); }
+  return (x >>> 0).toString(36).padStart(6, '0').slice(-6);
+}
+/* El mes que se está mirando en el calendario (en vista Semana, el mes donde cae la mayor parte: el del jueves). */
+function mesVisto() {
+  let d = parse(HOY.slice(0, 8) + '01');
+  if (ui.calVista === 'mes' && ui.calMes) d = parse(ui.calMes + '-01');
+  else if ((ui.calVista || 'semana') === 'semana' && ui.calSem) { d = parse(ui.calSem); d.setDate(d.getDate() + 3); }
+  return { desde: iso(new Date(d.getFullYear(), d.getMonth(), 1)), hasta: iso(new Date(d.getFullYear(), d.getMonth() + 1, 0)) };
+}
+const fLarga = (s) => { const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; };
+/* Qué secciones ve cada uno: producción no ve pauta (salvo Santi), temas ni reuniones. */
+const SECCIONES_CLAUDE = [
+  { id: 'tareas', nombre: 'Tareas', ve: () => true },
+  { id: 'fechas', nombre: 'Fechas del calendario', ve: () => true },
+  { id: 'campanias', nombre: 'Pauta', ve: () => puedePauta() },
+  { id: 'temas', nombre: 'Temas y hoja de ruta', ve: () => esAdmin() && temasListo && !temasBloqueado },
+  { id: 'reuniones', nombre: 'Reuniones', ve: () => esAdmin() && reusListo && !reusBloqueado },
+];
+function docsClaude(col, desde, hasta) {
+  const en = (s) => !!s && s >= desde && s <= hasta;
+  if (col === 'tareas') return S.tareas.filter((t) => (esAdmin() || !porAsignar(t)) && (en(t.entrega) || en(t.publica)));
+  if (col === 'fechas') return S.fechas.filter((f) => en(f.fecha));
+  if (col === 'campanias') return S.campanias.filter((c) => (c.inicio || '') <= hasta && (c.fin || c.inicio || '') >= desde);
+  if (col === 'temas') return S.temas.filter((t) => (t.tipo === 'proyecto' ? t.estado !== 'terminado' : t.estado !== 'decidido'));
+  if (col === 'reuniones') return S.reuniones.filter((r) => en(r.fecha) || (r.acuerdos || []).some((a) => !a.hecho));
+  return [];
+}
+/* Copia del documento para Claude: tal cual está, sin imágenes ni historial de avisos. */
+const paraClaude = (o) => { const c = limpio(o); delete c.imagenes; delete c.log; return { id: o.id, base: huella(o), ...c }; };
+function armarExport(desde, hasta, cols) {
+  const ahora = new Date(), off = -ahora.getTimezoneOffset();
+  const exportado = iso(ahora) + 'T' + pad(ahora.getHours()) + ':' + pad(ahora.getMinutes()) + ':00' + (off < 0 ? '-' : '+') + pad(Math.floor(Math.abs(off) / 60)) + ':' + pad(Math.abs(off) % 60);
+  const admin = esAdmin();
+  const conCarga = (p, x) => (admin ? { ...x, tope: conTope(p.id) ? topeDe(p.id) : null, abiertas: activasDe(p.id).length } : x);
+  const data = {
+    marcebra: 1, exportado, por: ui.yo, rango: { desde, hasta },
+    equipo: [...EQUIPO.map((p) => conCarga(p, { id: p.id, nombre: p.nombre, rol: p.rol })),
+      ...S.freelancers.map((f) => conCarga(f, { id: f.id, nombre: f.nombre, rol: (f.especialidad || 'Freelancer') + ' · freelancer' }))],
+    valores: {
+      estados: ESTADOS.map((e) => e.id), formatos: FORMATOS.slice(), marcas: ['general', ...MARCAS.map((m) => m.id)], tipos: TIPOS.slice(),
+      tiposFecha: TIPOS_FECHA.map(([v]) => v), prioridades: PRIORIDADES.slice(),
+      ...(cols.includes('temas') ? { estadosTema: ESTADOS_TEMA.map((e) => e.id), estadosProyecto: ESTADOS_PROY.map((e) => e.id) } : {}),
+    },
+  };
+  cols.forEach((col) => { data[col] = docsClaude(col, desde, hasta).map(paraClaude); });
+  const ids = new Set([...(data.tareas || []), ...(data.fechas || [])].map((o) => o.id));
+  data.comentarios = S.comentarios.filter((c) => ids.has(c.tarea)).map((c) => ({ tarea: c.tarea, de: c.de, texto: c.texto, resuelto: !!c.resuelto }));
+  const cabeza = 'MARCEBRA · exportado por ' + ui.yo + ' · ' + fLarga(iso(ahora)) + ' ' + pad(ahora.getHours()) + ':' + pad(ahora.getMinutes()) + ' · del ' + fLarga(desde) + ' al ' + fLarga(hasta);
+  return cabeza + '\nTrabajá esto según las instrucciones del proyecto Marcebra. Devolvé solo un bloque marcebraPropuesta.\n' + JSON.stringify(data, null, 1) + '\n';
+}
+async function copiarTexto(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; }
+  catch (e) {
+    const ta = h('textarea', { style: 'position:fixed;top:0;left:0;opacity:0' }); ta.value = txt; document.body.append(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove(); return ok;
+  }
+}
+/* Botón "Claude" del calendario. "Traer de Claude" se suma en la próxima fase; mientras tanto va directo a Llevar. */
+function abrirClaude() { abrirLlevarClaude(); }
+function abrirLlevarClaude() {
+  const r = mesVisto();
+  const desde = h('input', { id: 'cl-desde', type: 'date', value: r.desde, 'data-nofoco': true });
+  const hasta = h('input', { id: 'cl-hasta', type: 'date', value: r.hasta, 'data-nofoco': true });
+  const secs = SECCIONES_CLAUDE.filter((x) => x.ve());
+  const tildes = new Map(secs.map((x) => [x.id, h('input', { type: 'checkbox', checked: true, 'data-nofoco': true })]));
+  const cuentas = new Map(secs.map((x) => [x.id, h('small', { style: 'color:var(--muted)' })]));
+  const rango = () => { const a = desde.value, b = hasta.value; return a && b && a <= b ? [a, b] : null; };
+  const contar = () => { const rg = rango(); secs.forEach((x) => { cuentas.get(x.id).textContent = rg ? '(' + docsClaude(x.id, rg[0], rg[1]).length + ')' : ''; }); };
+  desde.addEventListener('change', contar); hasta.addEventListener('change', contar);
+  contar();
+  const texto = () => {
+    const rg = rango(); if (!rg) { toast('Revisá las fechas: "desde" tiene que ser antes de "hasta"'); return null; }
+    const cols = secs.filter((x) => tildes.get(x.id).checked).map((x) => x.id);
+    if (!cols.length) { toast('Tildá al menos una sección'); return null; }
+    return armarExport(rg[0], rg[1], cols);
+  };
+  const copiar = async () => { const t = texto(); if (!t) return; toast((await copiarTexto(t)) ? 'Copiado. Pegalo en el proyecto Marcebra de Claude' : 'No se pudo copiar: probá con Descargar'); };
+  const descargar = () => {
+    const t = texto(); if (!t) return;
+    const a = h('a', { href: URL.createObjectURL(new Blob([t], { type: 'text/markdown;charset=utf-8' })), download: 'marcebra-' + HOY + '.md' });
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  };
+  modal('Llevar a Claude', h('div', { class: 'form' },
+      h('p', { class: 'full', style: 'margin:0;color:var(--muted)' }, 'Se copia lo que ves en Marcebra para trabajarlo en el proyecto Marcebra de Claude. No cambia nada acá.'),
+      campo('Desde', desde), campo('Hasta', hasta),
+      h('div', { class: 'field full' }, h('label', {}, 'Qué llevar'),
+        h('div', { style: 'display:grid;gap:8px' }, ...secs.map((x) => h('label', { class: 'cm-op' }, tildes.get(x.id), x.nombre, cuentas.get(x.id))))),
+      h('p', { class: 'full', style: 'margin:0;font-size:12px;color:var(--muted)' }, 'Temas, hoja de ruta y reuniones abiertos van siempre, sin importar las fechas. Las notas y las imágenes no viajan.')),
+    h('div', { class: 'sheet-foot' }, h('div', { class: 'right' },
+      h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'),
+      h('button', { class: 'btn', onclick: descargar }, 'Descargar'),
+      h('button', { class: 'btn primary', onclick: copiar }, 'Copiar'))));
+}
 /* Toast con un botón (ej. Deshacer). Queda unos segundos más que el común. */
 function toastAccion(msg, etiqueta, fn, ms = 7000) {
   document.querySelectorAll('.toast').forEach((x) => x.remove());
@@ -2006,7 +2110,9 @@ function vistaCalendario() {
       esAdmin() ? h('button', { class: 'btn primary', onclick: () => abrirFecha(null) }, '+ Fecha') : null),
     franjaObjetivo(semana ? iso(dias[0]) : lunesDe0()),
     h('div', { class: 'chips', style: 'justify-content:space-between;align-items:center' }, filtros(true),
-      prod ? null : h('span', { class: 'seg', role: 'group', 'aria-label': 'Qué fecha mostrar', title: 'Publicación: el día que sale cada pieza. Entrega: el día que producción la tiene que presentar.' }, fechaSeg('publica', 'Publicación'), fechaSeg('entrega', 'Entrega'))),
+      h('span', { class: 'cal-der' },
+        prod ? null : h('span', { class: 'seg', role: 'group', 'aria-label': 'Qué fecha mostrar', title: 'Publicación: el día que sale cada pieza. Entrega: el día que producción la tiene que presentar.' }, fechaSeg('publica', 'Publicación'), fechaSeg('entrega', 'Entrega')),
+        h('button', { class: 'btn small', type: 'button', title: 'Llevar lo que ves a Claude para trabajarlo', onclick: abrirClaude }, 'Claude'))),
     franja, grilla, agenda);
 }
 
@@ -3357,6 +3463,7 @@ function abrirTarea(t, base, op) {
 }
 
 const FORMATOS = ['Historia', 'Post', 'Carrusel', 'Reel', 'Pauta'];
+const TIPOS_FECHA = [['Publicación', 'Publicación'], ['Reunión', 'Reunión / llamada'], ['Evento', 'Evento'], ['Sesión de fotos', 'Sesión de fotos'], ['Otro', 'Otro']];
 function abrirFecha(fe, fechaInicial) {
   const admin = esAdmin();
   const x = fe || { titulo: '', tipo: 'Publicación', formatos: [], marca: 'zebra', fecha: fechaInicial || dia(1), hora: '', notas: '', resps: [], estado: 'pedido', prioridad: 'Normal' };
@@ -3370,7 +3477,7 @@ function abrirFecha(fe, fechaInicial) {
   const hReal = h('input', { id: 'fe-hreal', type: 'number', min: '0', step: '0.5', value: x.horasReal || '', readonly: !(admin || mia) || null });
   const f = {
     titulo: h('input', { id: 'fe-titulo', value: x.titulo, placeholder: 'Ej. Anuncio line up Halloween', readonly: !admin || null }),
-    tipo: sel('fe-tipo', [['Publicación', 'Publicación'], ['Reunión', 'Reunión / llamada'], ['Evento', 'Evento'], ['Sesión de fotos', 'Sesión de fotos'], ['Otro', 'Otro']], x.tipo, !admin),
+    tipo: sel('fe-tipo', TIPOS_FECHA, x.tipo, !admin),
     marca: sel('fe-marca', [['general', 'General'], ...MARCAS.map((m) => [m.id, m.nombre])], x.marca, !admin),
     fecha: h('input', { id: 'fe-fecha', type: 'date', value: x.fecha, readonly: !admin || null }),
     hora: h('input', { id: 'fe-hora', type: 'time', value: x.hora, readonly: !admin || null }),
