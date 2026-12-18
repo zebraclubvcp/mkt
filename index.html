@@ -385,6 +385,7 @@ select.chip { padding-right: 8px; }
 .cl-sub.rojo { background: var(--bad-bg); }
 .cl-sub.rojo b { color: var(--bad); }
 .cl-sub.mal { opacity: .75; }
+.cl-confirma { flex-basis: 100%; margin: 0; }
 .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
 .seg button { border: 0; background: none; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--ink-fg); }
@@ -1587,7 +1588,7 @@ function validarCambio(c, n, vistos) {
     x.id = c.id; x.doc = (typeof c.id === 'string' && S[c.col].find((o) => o.id === c.id)) || null;
     if (!x.doc) mal('No existe (¿lo borraron?)');
     else if (vistos.has(c.col + '/' + c.id)) mal('Ya hay otro cambio para esto en la propuesta');
-    else if (!c.base || c.base !== huella(x.doc)) x.conflicto = true;
+    else { x.vista = huella(x.doc); if (!c.base || c.base !== x.vista) x.conflicto = true; }
   }
   const proyecto = c.op === 'crear' ? c.col === 'temas' && !!c.campos && c.campos.tipo === 'proyecto' : !!x.doc && x.doc.tipo === 'proyecto';
   x.clase = proyecto ? 'proyecto' : c.col;
@@ -1623,6 +1624,8 @@ function validarCambio(c, n, vistos) {
       else if (!res.estado || res.estado === 'asignar') x.campos.estado = 'pedido';
     }
     if ('entrega' in x.campos) x.campos.entregaAuto = false;
+    /* Como en la app: una tarea nueva con publicación y sin entrega calcula la entrega sola. */
+    else if (c.op === 'crear' && x.campos.publica) { x.campos.entrega = entregaPara(x.campos.publica, x.campos.tipo || nuevaTarea().tipo); x.campos.entregaAuto = true; }
   }
   const res = resultadoClaude(x);
   if (c.op === 'crear') {
@@ -1631,6 +1634,11 @@ function validarCambio(c, n, vistos) {
     if (x.subs.some((s) => s.accion !== 'nuevo')) mal('Algo nuevo no puede traer pasos o acuerdos que ya existen');
   }
   if (x.col === 'campanias' && res.inicio && res.fin && res.fin < res.inicio) mal('La campaña termina antes de empezar');
+  /* Las mismas reglas que piden los formularios de la app. */
+  if (x.col === 'tareas' && res.estado === 'revision' && (!x.doc || x.doc.estado !== 'revision') && !String(res.link || '').trim()) mal('Para pasar a revisión falta el link del Drive');
+  if (x.clase === 'temas' && res.estado === 'decidido' && !String(res.decision || '').trim()) mal('Para decidir el tema falta escribir qué se decidió');
+  if (x.clase === 'temas' && (c.op === 'crear' || 'resps' in x.campos) && !(res.resps || []).length) mal('El tema necesita al menos un responsable');
+  if (x.clase === 'proyecto' && 'resps' in x.campos && x.campos.resps.length !== 1) mal('El proyecto lleva un solo responsable');
   /* Diferencias campo por campo (entregaAuto no se muestra: es interno). */
   for (const k of Object.keys(x.campos)) {
     if (k === 'entregaAuto') continue;
@@ -1672,11 +1680,32 @@ function valorClaude(x, k, v, data) {
 }
 function vistaPreviaClaude(prop, txtOriginal) {
   if (!esAdmin() || verComo) return;
-  const vistos = new Set();
-  const cambios = prop.cambios.map((c, i) => validarCambio(c, i + 1, vistos));
+  const validar = () => { const vistos = new Set(); return prop.cambios.map((c, i) => validarCambio(c, i + 1, vistos)); };
+  let cambios = validar();
   const subirTope = new Map(); /* id → tildado: "Subir tope de X a N" es un cambio más, se aplica junto con el resto */
   const cuerpo = h('div', { class: 'cl-prev' });
-  const btnAplicar = h('button', { class: 'btn primary', disabled: true, title: 'Se habilita en la próxima actualización' });
+  /* Aplicar: si hay algo para borrar, primer toque avisa qué se borra y el segundo aplica (como botonPeligro). */
+  let armado = false, armadoT;
+  const aviso = h('p', { class: 'warnbox cl-confirma', hidden: true });
+  const desarmar = () => { armado = false; clearTimeout(armadoT); aviso.hidden = true; btnAplicar.classList.remove('danger', 'armed'); btnAplicar.classList.add('primary'); };
+  const btnAplicar = h('button', { class: 'btn primary', onclick: () => {
+    const tild = cambios.filter((x) => x.on && x.grupo !== 'invalido');
+    if (!tild.length && ![...subirTope.values()].some(Boolean)) return;
+    const borra = [...tild.filter((x) => x.op === 'borrar').map((x) => '«' + titulo(x) + '»'),
+      ...tild.flatMap((x) => x.subs.filter((s) => s.on && !s.errores.length && s.accion === 'quitar').map((s) => etiq(s.lista).replace(/s$/, '').toLowerCase() + ' «' + (s.item.texto || '') + '»'))];
+    if (borra.length && !armado) {
+      armado = true;
+      aviso.textContent = 'Vas a borrar ' + borra.length + ': ' + borra.join(', ') + '. No se puede deshacer.';
+      aviso.hidden = false; btnAplicar.textContent = 'Sí, aplicar y borrar';
+      btnAplicar.classList.remove('primary'); btnAplicar.classList.add('danger', 'armed');
+      armadoT = setTimeout(() => { desarmar(); pintar(); }, 6000);
+      return;
+    }
+    desarmar();
+    const r = aplicarClaude(cambios, subirTope);
+    if (!r) { cambios = validar(); pintar(); toast('Algo cambió mientras mirabas la propuesta. Revisala de nuevo'); return; }
+    cerrarModal(); render(); toast('Listo: ' + r + (r === 1 ? ' cambio aplicado' : ' cambios aplicados'));
+  } });
   const GRUPOS = [
     ['nueva', '🟢 Nuevas'], ['cambio', '🟡 Cambios'], ['borrar', '🔴 A borrar'],
     ['conflicto', '⚠️ Cambió mientras lo trabajabas'], ['invalido', '❌ No se puede aplicar'],
@@ -1718,19 +1747,84 @@ function vistaPreviaClaude(prop, txtOriginal) {
           puede ? h('label', { class: 'cm-op' }, tilde(!!subirTope.get(a.id), false, (v) => subirTope.set(a.id, v), 'Subir tope de ' + nombre1(a.id)), 'Subir tope de ' + nombre1(a.id) + ' a ' + a.n) : null);
       })];
     const grupos = GRUPOS.map(([g, nom]) => { const xs = cambios.filter((x) => x.grupo === g); return xs.length ? h('section', { class: 'cl-grp' }, h('h3', {}, nom, h('span', { class: 'n' }, xs.length)), ...xs.map(fila)) : null; });
-    cuerpo.replaceChildren(
+    /* replaceChildren escribe "null" como texto: solo se pasan los que existen. */
+    cuerpo.replaceChildren(...[
       avisos.length ? h('div', { class: 'cl-avisos' }, ...avisos) : null,
       cambios.length ? null : h('div', { class: 'empty' }, 'La propuesta no trae cambios.'),
-      ...grupos);
+      ...grupos].filter(Boolean));
+    if (armado) desarmar();
     const n = cambios.filter((x) => x.on && x.grupo !== 'invalido').length + [...subirTope.values()].filter(Boolean).length;
     btnAplicar.textContent = n ? 'Aplicar ' + n + (n === 1 ? ' cambio' : ' cambios') : 'Nada tildado';
+    btnAplicar.disabled = !n;
   }
   pintar();
   modal('Propuesta de Claude', cuerpo,
     h('div', { class: 'sheet-foot' },
       h('button', { class: 'btn', onclick: () => abrirTraerClaude(txtOriginal) }, '← Volver'),
-      h('div', { class: 'right' }, h('small', { style: 'color:var(--muted);align-self:center' }, 'Aplicar llega en la próxima actualización'), h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'), btnAplicar)),
+      h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'), btnAplicar), aviso),
     { panel: true });
+}
+/* ----- Aplicar lo tildado: todo junto en S y un solo guardar() ----- */
+const NUEVO_DE = { tareas: () => nuevaTarea(), fechas: () => nuevaFecha(), campanias: () => nuevaCampania(), temas: () => nuevoTema(), proyecto: () => nuevoProyecto(), reuniones: () => nuevaReunion() };
+function aplicarSubs(o, x) {
+  const nuevos = [];
+  x.subs.filter((s) => s.on && !s.errores.length).forEach((s) => {
+    const k = s.lista; let arr = (o[k] || []).slice();
+    if (s.accion === 'quitar') arr = arr.filter((i) => i.id !== s.item.id);
+    else if (s.accion === 'cambio') arr = arr.map((i) => (i.id === s.item.id ? { ...i, ...s.campos } : i));
+    else { const it = k === 'pasos' ? nuevoPaso(s.campos) : nuevoAcuerdo(s.campos); arr.push(it); nuevos.push(it); }
+    o[k] = arr;
+  });
+  return nuevos;
+}
+/* Devuelve cuántos cambios aplicó, o 0 si algo cambió mientras se miraba la propuesta (en ese caso no aplica nada). */
+function aplicarClaude(cambios, subirTope) {
+  if (!esAdmin() || verComo) return 0;
+  const tild = cambios.filter((x) => x.on && x.grupo !== 'invalido');
+  /* Huella justo antes de aplicar: si algo desapareció o cambió desde la vista previa, no se toca nada. */
+  if (tild.some((x) => { if (x.op === 'crear') return false; const d = S[x.col].find((o) => o.id === x.id); return !d || huella(d) !== x.vista; })) return 0;
+  /* Los topes se calculan antes de mezclar (con la carga de ahora), igual que en la vista previa. */
+  const topes = topesClaude(cambios).filter((a) => subirTope.get(a.id));
+  const cuenta = { nuevas: 0, cambios: 0, borradas: 0 };
+  let host = null;
+  const anotar = (o, col) => { if (!host && ['tareas', 'fechas', 'campanias', 'temas'].includes(col)) host = o; };
+  tild.forEach((x) => {
+    if (x.op === 'borrar') {
+      const d = S[x.col].find((o) => o.id === x.id);
+      S[x.col] = S[x.col].filter((o) => o !== d);
+      if (x.col === 'tareas') S.temas.forEach((t) => { if ((t.pedidos || []).includes(x.id)) t.pedidos = t.pedidos.filter((id) => id !== x.id); });
+      cuenta.borradas++; return;
+    }
+    const campos = { ...x.campos }; const data = campos.data; delete campos.data;
+    const nuevo = x.op === 'crear';
+    const o = nuevo ? { ...NUEVO_DE[x.clase](), ...campos, creadoCon: 'claude' } : S[x.col].find((y) => y.id === x.id);
+    const antesResps = nuevo ? [] : resps(o).slice(), antesEstado = nuevo ? nuevaTarea().estado : o.estado, antesResp0 = nuevo ? ui.yo : (o.resps || [])[0];
+    if (!nuevo) Object.assign(o, campos);
+    if (x.col === 'tareas' && (nuevo || 'resps' in campos)) o.resp = resps(o)[0] || '';
+    if (data) { const nd = { ...(o.data || {}) }; Object.entries(data).forEach(([k, v]) => { if (v === '') delete nd[k]; else nd[k] = v; }); o.data = nd; }
+    const pasosNuevos = aplicarSubs(o, x);
+    /* Altas y avisos con las mismas funciones que usan los formularios (a Novedades, sin abrir WhatsApp). */
+    if (x.col === 'tareas') despuesTarea(o, antesResps, antesEstado, nuevo);
+    else if (x.col === 'fechas') { if (nuevo) altaFecha(o); registrarAviso(o, 'asignada', resps(o).filter((id) => !antesResps.includes(id))); }
+    else if (x.col === 'campanias') { if (nuevo) altaCampania(o); }
+    else if (x.col === 'reuniones') { if (nuevo) altaReunion(o); }
+    else if (x.clase === 'temas') { if (o.estado === 'decidido' && antesEstado !== 'decidido') o.decididoEl = HOY; if (nuevo) altaTema(o); }
+    else if (x.clase === 'proyecto') {
+      if (nuevo) altaTema(o);
+      const porResp = new Map(); pasosNuevos.forEach((p) => { if (p.resp && p.resp !== ui.yo) porResp.set(p.resp, [...(porResp.get(p.resp) || []), p.texto]); });
+      porResp.forEach((txts, r) => (nuevo ? registrarAviso(o, 'paso', [r], txts.join(' · ')) : txts.forEach((t) => registrarAviso(o, 'paso', [r], t))));
+      if (o.resps[0] !== ui.yo && o.resps[0] !== antesResp0) registrarAviso(o, 'proyecto', o.resps);
+    }
+    cuenta[nuevo ? 'nuevas' : 'cambios']++;
+    anotar(o, x.col);
+  });
+  const total = tild.length + topes.length;
+  const partes = [cuenta.nuevas && cuenta.nuevas + (cuenta.nuevas === 1 ? ' nueva' : ' nuevas'), cuenta.cambios && cuenta.cambios + (cuenta.cambios === 1 ? ' cambio' : ' cambios'),
+    cuenta.borradas && cuenta.borradas + (cuenta.borradas === 1 ? ' borrada' : ' borradas'), topes.length && topes.length + (topes.length === 1 ? ' tope subido' : ' topes subidos')].filter(Boolean);
+  if (host) registrarAviso(host, 'claude', EQUIPO.filter((p) => p.admin).map((p) => p.id), total + (total === 1 ? ' cambio' : ' cambios') + ' de Claude (' + partes.join(', ') + ')');
+  guardar();
+  topes.forEach((a) => cambiarTope(a.id, a.n - topeDe(a.id)));
+  return total;
 }
 /* Toast con un botón (ej. Deshacer). Queda unos segundos más que el común. */
 function toastAccion(msg, etiqueta, fn, ms = 7000) {
@@ -1759,6 +1853,7 @@ const TXT_AVISO = {
   resuelto: (o, a, ev) => a + ' resolvió el pendiente de "' + o.titulo + '"' + (ev.txt ? ': ' + ev.txt : ''),
   movida: (o, a, ev) => a + ' movió ' + (ev.que === 'entrega' ? 'la entrega de ' : ev.que === 'publica' ? 'la publicación de ' : '') + '"' + o.titulo + '"' + (ev.txt ? ' al ' + ev.txt : ''),
   dato: (o, a, ev) => a + ' te pidió un dato en la campaña "' + (o.nombre || o.titulo) + '"' + (ev.txt ? ': ' + ev.txt : ''),
+  claude: (o, a, ev) => a + ' aplicó ' + (ev.txt || 'cambios de Claude'),
 };
 const textoAviso = (o, ev) => (TXT_AVISO[ev.tipo] || TXT_AVISO.comentario)(o, persona(ev.autor).nombre.split(' ')[0] || 'Alguien', ev);
 const quienPidio = (t) => (t.pedidoPor && t.pedidoPor !== ui.yo ? [t.pedidoPor] : EQUIPO.filter((p) => p.admin && !p.jefe && p.id !== ui.yo).map((p) => p.id));
@@ -2824,9 +2919,17 @@ function vistaReuniones() {
       h('div', { class: 'reu-col' }, buscar, cont),
       h('div', { class: 'reu-col' }, sel ? detalleReunion(sel) : h('div', { class: 'empty' }, 'Elegí una reunión para ver lo que se habló y los acuerdos.'), temasProxima(), temasDecididos())));
 }
+/* Valores por defecto y alta de reuniones, temas, proyectos, pasos y acuerdos: los usan los formularios y lo que se aplica desde Claude. */
+const nuevaReunion = () => ({ fecha: HOY, titulo: 'Semanal de marketing', asistentes: admins().map((p) => p.id), notas: '', acuerdos: [], creadoPor: ui.yo });
+const altaReunion = (x) => { x.id = uid(); x.creado = Date.now(); S.reuniones.push(x); };
+const nuevoAcuerdo = (o) => ({ id: uid(), texto: '', resp: '', fecha: '', hecho: false, ...(o || {}) });
+const nuevoTema = () => ({ titulo: '', tipo: 'urgente', resps: [], limite: '', estado: 'abierto', detalle: '', decision: '', opiniones: [], pedidos: [], creadoPor: ui.yo });
+const nuevoProyecto = () => ({ tipo: 'proyecto', titulo: '', objetivo: '', categoria: 'planificacion', marca: 'general', resps: [ui.yo], mes: '', horizonte: 'ahora', estado: 'idea', pasos: [], notas: [], pedidos: [], creadoPor: ui.yo });
+const altaTema = (x) => { x.id = uid(); x.creado = HOY; S.temas.push(x); };
+const nuevoPaso = (o) => ({ id: uid(), texto: '', resp: '', fecha: '', hecho: false, ts: Date.now(), ...(o || {}) });
 function abrirReunion(r) {
   const nueva = !r;
-  const x = r || { fecha: HOY, titulo: 'Semanal de marketing', asistentes: admins().map((p) => p.id), notas: '', acuerdos: [], creadoPor: ui.yo };
+  const x = r || nuevaReunion();
   let asis = x.asistentes.slice();
   let acs = x.acuerdos.map((a) => ({ ...a }));
   const f = {
@@ -2847,7 +2950,7 @@ function abrirReunion(r) {
       const fe = h('input', { type: 'date', value: a.fecha || '', 'aria-label': 'Para cuándo', onchange: (e) => { a.fecha = e.target.value; } });
       return h('div', { class: 'ac-ed' }, tx, h('div', { class: 'fila' }, resp, fe),
         h('button', { type: 'button', class: 'btn small', 'aria-label': 'Quitar acuerdo', onclick: () => { acs = acs.filter((y) => y !== a); pintarAcs(); } }, '×'));
-    }), h('button', { type: 'button', class: 'btn small', style: 'justify-self:start', onclick: () => { acs.push({ id: uid(), texto: '', resp: '', fecha: '', hecho: false }); pintarAcs(true); } }, '+ Acuerdo'));
+    }), h('button', { type: 'button', class: 'btn small', style: 'justify-self:start', onclick: () => { acs.push(nuevoAcuerdo()); pintarAcs(true); } }, '+ Acuerdo'));
     if (foco) { const ins = lista.querySelectorAll('input.tx'); if (ins.length) ins[ins.length - 1].focus(); }
   };
   pintarAcs();
@@ -2855,7 +2958,7 @@ function abrirReunion(r) {
     const titulo = f.titulo.value.trim(); if (!titulo) { toast('Poné un título'); f.titulo.focus(); return; }
     const acuerdos = acs.map((a) => ({ ...a, texto: (a.texto || '').trim() })).filter((a) => a.texto);
     Object.assign(x, { fecha: f.fecha.value || HOY, titulo, asistentes: asis, notas: f.notas.value.trim(), acuerdos });
-    if (nueva) { x.id = uid(); x.creado = Date.now(); S.reuniones.push(x); }
+    if (nueva) altaReunion(x);
     ui.reuSel = x.id; guardarUi();
     guardar(); cerrarModal(); render(); toast(nueva ? 'Reunión guardada' : 'Cambios guardados');
   };
@@ -2882,7 +2985,7 @@ const ordenTemas = (a, b) => (a.limite || '9999').localeCompare(b.limite || '999
 
 function abrirTema(t, decidir) {
   const nuevo = !t;
-  const x = t || { titulo: '', tipo: 'urgente', resps: [], limite: '', estado: 'abierto', detalle: '', decision: '', opiniones: [], pedidos: [], creadoPor: ui.yo };
+  const x = t || nuevoTema();
   let elegidos = x.resps.slice();
   const tg = h('div', { class: 'toggles', role: 'group', 'aria-label': 'Responsables' });
   const pintar = () => tg.replaceChildren(...admins().map((p) => h('button', { type: 'button', 'aria-pressed': String(elegidos.includes(p.id)), onclick: () => { elegidos = elegidos.includes(p.id) ? elegidos.filter((y) => y !== p.id) : [...elegidos, p.id]; pintar(); } }, p.nombre)));
@@ -2901,7 +3004,7 @@ function abrirTema(t, decidir) {
     if (f.estado.value === 'decidido' && !f.decision.value.trim()) { toast('Escribí qué se decidió'); f.decision.focus(); return false; }
     if (f.estado.value === 'decidido' && x.estado !== 'decidido') x.decididoEl = HOY;
     Object.assign(x, { titulo, tipo: f.tipo.value, estado: f.estado.value, limite: f.limite.value || '', detalle: f.detalle.value, decision: f.decision.value.trim(), resps: elegidos.slice() });
-    if (nuevo && !x.id) { x.id = uid(); x.creado = HOY; S.temas.push(x); }
+    if (nuevo && !x.id) altaTema(x);
     return true;
   };
   /* opiniones */
@@ -3116,7 +3219,7 @@ function vistaRuta() {
 }
 function abrirProyecto(pr) {
   const nuevo = !pr;
-  const x = pr || { tipo: 'proyecto', titulo: '', objetivo: '', categoria: 'planificacion', marca: 'general', resps: [ui.yo], mes: '', horizonte: 'ahora', estado: 'idea', pasos: [], notas: [], pedidos: [], creadoPor: ui.yo };
+  const x = pr || nuevoProyecto();
   let pasos = (x.pasos || []).map((p) => ({ ...p }));
   const f = {
     titulo: h('input', { id: 'pr-titulo', value: x.titulo, placeholder: 'Ej. Rebranding de Kosmos' }),
@@ -3154,7 +3257,7 @@ function abrirProyecto(pr) {
   const nFecha = h('input', { id: 'pr-paso-fecha', type: 'date', value: HOY });
   const agregar = () => {
     const t = nTexto.value.trim(); if (!t) { nTexto.focus(); return; }
-    const p = { id: uid(), texto: t, resp: nResp.value, fecha: nFecha.value || '', hecho: false, ts: Date.now() };
+    const p = nuevoPaso({ texto: t, resp: nResp.value, fecha: nFecha.value || '' });
     pasos.push(p);
     if (!nuevo && p.resp !== ui.yo) avisar(x, 'paso', [p.resp], t);
     commit(); pintarPasos(); nTexto.value = ''; nTexto.focus();
@@ -3188,7 +3291,7 @@ function abrirProyecto(pr) {
     const antes = x.resps[0];
     Object.assign(x, { titulo, objetivo: f.objetivo.value.trim(), categoria: f.categoria.value, marca: f.marca.value, resps: [f.resp.value], mes: f.mes.value || '', horizonte: f.horizonte.value, estado: f.estado.value, pasos: pasos.map((p) => ({ ...p })) });
     if (nuevo) {
-      x.id = uid(); x.creado = HOY; S.temas.push(x);
+      altaTema(x);
       const otros = [...new Set(pasos.map((p) => p.resp).filter((r) => r !== ui.yo))];
       otros.forEach((r) => registrarAviso(x, 'paso', [r], pasos.filter((p) => p.resp === r).map((p) => p.texto).join(' · ')));
     }
@@ -3620,6 +3723,31 @@ function conversacion(x) {
   return { franja, bloque };
 }
 
+/* Valores por defecto y alta de una tarea nueva: los usa el formulario y lo que se aplica desde Claude. */
+const nuevaTarea = (base) => ({ titulo: '', marca: ui.marca !== 'todas' ? ui.marca : 'zebra', tipo: 'Post', resp: '', estado: 'pedido', entrega: dia(3), prioridad: 'Normal', horasEst: 2, horasReal: 0, pedidoPor: ui.yo, brief: '', contenido: '', referencias: '', imagenes: [], devoluciones: [], link: '', publica: '', ...(base || {}) });
+function altaTarea(x) {
+  x.id = uid(); x.creado = HOY; S.tareas.push(x);
+  const tm = x.temaId && S.temas.find((y) => y.id === x.temaId);
+  if (tm) tm.pedidos = [...(tm.pedidos || []), x.id];
+  const ac = x.acuerdoId && acuerdoPorId(x.reunionId, x.acuerdoId);
+  if (ac) ac.tarea = x.id;
+  if (x.entranteId && TAB.get(x.entranteId)) resolverEntrante(x.entranteId, { estado: 'aceptado', tarea: x.id });
+}
+/* Después de guardar una tarea: versiones por ronda y avisos (a quienes se suman como responsables y por cambio de estado). Devuelve el aviso para WhatsApp. */
+function despuesTarea(x, antesResps, antesEstado, nueva) {
+  if (x.estado === 'revision' && antesEstado !== 'revision') nuevaVersion(x, x.link);
+  if (x.estado === 'aprobado' && antesEstado === 'revision') cerrarVersion(x, { ok: true, okPor: ui.yo, okTs: Date.now() });
+  if (nueva) altaTarea(x);
+  const nuevos = resps(x).filter((id) => !antesResps.includes(id));
+  let r = nuevos.length ? registrarAviso(x, 'asignada', nuevos) : null;
+  if (x.estado !== antesEstado && !nueva) {
+    const re = x.estado === 'revision' ? registrarAviso(x, 'revision', quienPidio(x))
+      : x.estado === 'aprobado' ? registrarAviso(x, 'aprobada', resps(x))
+      : x.estado === 'publicado' ? registrarAviso(x, 'publicada', [...resps(x), ...(x.pedidoPor ? [x.pedidoPor] : [])]) : null;
+    r = r || re;
+  }
+  return r;
+}
 function abrirTarea(t, base, op) {
   const nueva = !t;
   const admin = esAdmin();
@@ -3627,7 +3755,7 @@ function abrirTarea(t, base, op) {
   if (nueva && !admin) return;
   /* Producción no ve las tareas por asignar (ni por un link viejo). Por ahora no las puede tomar. */
   if (t && !admin && porAsignar(t)) { toast('Esta tarea todavía no está asignada'); return; }
-  const x = t || { titulo: '', marca: ui.marca !== 'todas' ? ui.marca : 'zebra', tipo: 'Post', resp: '', estado: 'pedido', entrega: dia(3), prioridad: 'Normal', horasEst: 2, horasReal: 0, pedidoPor: ui.yo, brief: '', contenido: '', referencias: '', imagenes: [], devoluciones: [], link: '', publica: '', ...(base || {}) };
+  const x = t || nuevaTarea(base);
   let imagenes = (x.imagenes || []).slice();
   const soloLectura = !admin;
   const respSel = selectorPersonas(resps(x), soloLectura, { tope: true, fijos: nueva ? [] : resps(x) });
@@ -3747,25 +3875,7 @@ function abrirTarea(t, base, op) {
     }
     /* Sin responsables = Por asignar; al elegir a alguien pasa a Sin empezar. */
     if (admin) { if (!resps(x).length) x.estado = 'asignar'; else if (x.estado === 'asignar') x.estado = 'pedido'; }
-    if (x.estado === 'revision' && antesEstado !== 'revision') nuevaVersion(x, x.link);
-    if (x.estado === 'aprobado' && antesEstado === 'revision') cerrarVersion(x, { ok: true, okPor: ui.yo, okTs: Date.now() });
-    if (nueva) {
-      x.id = uid(); x.creado = HOY; S.tareas.push(x);
-      const tm = x.temaId && S.temas.find((y) => y.id === x.temaId);
-      if (tm) tm.pedidos = [...(tm.pedidos || []), x.id];
-      const ac = x.acuerdoId && acuerdoPorId(x.reunionId, x.acuerdoId);
-      if (ac) ac.tarea = x.id;
-      if (x.entranteId && TAB.get(x.entranteId)) resolverEntrante(x.entranteId, { estado: 'aceptado', tarea: x.id });
-    }
-    /* Avisos: a quienes se suman como responsables, y por cambio de estado hecho desde el formulario. */
-    const nuevos = resps(x).filter((id) => !antesResps.includes(id));
-    let r = nuevos.length ? registrarAviso(x, 'asignada', nuevos) : null;
-    if (x.estado !== antesEstado && !nueva) {
-      const re = x.estado === 'revision' ? registrarAviso(x, 'revision', quienPidio(x))
-        : x.estado === 'aprobado' ? registrarAviso(x, 'aprobada', resps(x))
-        : x.estado === 'publicado' ? registrarAviso(x, 'publicada', [...resps(x), ...(x.pedidoPor ? [x.pedidoPor] : [])]) : null;
-      r = r || re;
-    }
+    const r = despuesTarea(x, antesResps, antesEstado, nueva);
     setTimeout(() => ofrecerWa(r), 0);
     guardar(); cerrarModal(); render(); toast(nueva ? (porAsignar(x) ? 'Tarea creada. Queda por asignar' : 'Tarea creada y asignada a ' + nombresResp(x)) : antesEstado === 'asignar' && !porAsignar(x) ? 'Asignada a ' + nombresResp(x) : 'Tarea guardada');
   };
@@ -3784,9 +3894,11 @@ function abrirTarea(t, base, op) {
 
 const FORMATOS = ['Historia', 'Post', 'Carrusel', 'Reel', 'Pauta'];
 const TIPOS_FECHA = [['Publicación', 'Publicación'], ['Reunión', 'Reunión / llamada'], ['Evento', 'Evento'], ['Sesión de fotos', 'Sesión de fotos'], ['Otro', 'Otro']];
+const nuevaFecha = (fechaInicial) => ({ titulo: '', tipo: 'Publicación', formatos: [], marca: 'zebra', fecha: fechaInicial || dia(1), hora: '', notas: '', resps: [], estado: 'pedido', prioridad: 'Normal' });
+const altaFecha = (x) => { x.id = uid(); S.fechas.push(x); };
 function abrirFecha(fe, fechaInicial) {
   const admin = esAdmin();
-  const x = fe || { titulo: '', tipo: 'Publicación', formatos: [], marca: 'zebra', fecha: fechaInicial || dia(1), hora: '', notas: '', resps: [], estado: 'pedido', prioridad: 'Normal' };
+  const x = fe || nuevaFecha(fechaInicial);
   const prioSel = chipSel('fe-prio', PRIORIDADES.map((v) => [v, v]), x.prioridad || 'Normal', !admin);
   let formatos = (x.formatos || []).slice();
   const mia = fe && esDe(fe, ui.yo);
@@ -3813,7 +3925,7 @@ function abrirFecha(fe, fechaInicial) {
       if (!admin) { x.estado = estadoSel.value; x.horasReal = Number(hReal.value) || 0; guardar(); cerrarModal(); render(); toast('Estado actualizado'); return; }
       const titulo = f.titulo.value.trim(); if (!titulo) { toast('Poné un título'); return; }
       Object.assign(x, { titulo, tipo: f.tipo.value, formatos, marca: f.marca.value, fecha: f.fecha.value || HOY, hora: f.hora.value, notas: f.notas.value, resps: respSel.valor(), estado: estadoSel.value, prioridad: prioSel.value, horasEst: Number(hEst.value) || 0, horasReal: Number(hReal.value) || 0 });
-      if (!fe) { x.id = uid(); S.fechas.push(x); }
+      if (!fe) altaFecha(x);
       avisar(x, 'asignada', resps(x).filter((id) => !antesF.includes(id)));
       guardar(); cerrarModal(); render(); toast(fe ? 'Fecha guardada' : 'Fecha agregada');
     } }, fe ? 'Guardar' : 'Agregar fecha') : null));
@@ -3825,8 +3937,10 @@ function abrirFecha(fe, fechaInicial) {
     campo('Estado', estadoSel), h('div', { class: 'field full' }, h('label', {}, 'Prioridad'), prioSel), h('div', { class: 'form', style: 'grid-template-columns:1fr 1fr;gap:12px' }, campo('Horas estimadas', hEst), campo('Horas reales', hReal)), campo('Notas', f.notas, true), conv ? conv.bloque : sinConversacion('Guardá la fecha para poder comentar.')), pie);
 }
 
+const nuevaCampania = () => ({ nombre: '', marca: 'zebra', plataforma: 'Meta', inicio: HOY, fin: dia(14), presupuesto: 0, invertido: 0, objetivo: '', metricas: [], actualizado: '' });
+const altaCampania = (x) => { x.id = uid(); S.campanias.unshift(x); };
 function abrirCampania(c) {
-  const x = c || { nombre: '', marca: 'zebra', plataforma: 'Meta', inicio: HOY, fin: dia(14), presupuesto: 0, invertido: 0, objetivo: '', metricas: [], actualizado: '' };
+  const x = c || nuevaCampania();
   const f = {
     nombre: h('input', { id: 'c-nombre', value: x.nombre, placeholder: 'Ej. Preventa Halloween' }),
     marca: sel('c-marca', MARCAS.map((m) => [m.id, m.nombre]), x.marca),
@@ -3838,8 +3952,8 @@ function abrirCampania(c) {
   modal('Nueva campaña', h('div', { class: 'form' }, campo('Nombre', f.nombre, true), campo('Marca', f.marca), campo('Plataforma', f.plataforma), campo('Inicio', f.inicio), campo('Fin', f.fin), campo('Presupuesto ($)', f.presupuesto), campo('Objetivo', f.objetivo), h('p', { class: 'full', style: 'margin:0;font-size:12px;color:var(--muted)' }, 'Después de crearla, pedile a Santi los datos que necesites desde la tarjeta de la campaña.')),
     h('div', { class: 'sheet-foot' }, h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'), h('button', { class: 'btn primary', onclick: () => {
       const nombre = f.nombre.value.trim(); if (!nombre) { toast('Poné un nombre'); return; }
-      Object.assign(x, { id: uid(), nombre, marca: f.marca.value, plataforma: f.plataforma.value, inicio: f.inicio.value || HOY, fin: f.fin.value || dia(14), presupuesto: Number(f.presupuesto.value) || 0, objetivo: f.objetivo.value.trim() });
-      S.campanias.unshift(x); guardar(); cerrarModal(); render(); toast('Campaña creada');
+      Object.assign(x, { nombre, marca: f.marca.value, plataforma: f.plataforma.value, inicio: f.inicio.value || HOY, fin: f.fin.value || dia(14), presupuesto: Number(f.presupuesto.value) || 0, objetivo: f.objetivo.value.trim() });
+      altaCampania(x); guardar(); cerrarModal(); render(); toast('Campaña creada');
     } }, 'Crear campaña'))));
 }
 
