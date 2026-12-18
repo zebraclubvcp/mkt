@@ -1347,8 +1347,16 @@ function docsClaude(col, desde, hasta) {
   if (col === 'reuniones') return S.reuniones.filter((r) => en(r.fecha) || (r.acuerdos || []).some((a) => !a.hecho));
   return [];
 }
-/* Copia del documento para Claude: tal cual está, sin imágenes ni historial de avisos. */
-const paraClaude = (o) => { const c = limpio(o); delete c.imagenes; delete c.log; return { id: o.id, base: huella(o), ...c }; };
+/* Copia del documento para Claude: tal cual está, sin imágenes, historiales ni versiones, y sin campos vacíos.
+   Responsables solo en "resps" (las tareas viejas con "resp" suelto se pasan a resps). La huella se calcula sobre el documento completo. */
+const vacioClaude = (k, v) => v === '' || v == null || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length) || (k === 'horasReal' && !Number(v));
+const paraClaude = (o) => {
+  const c = limpio(o);
+  ['imagenes', 'log', 'hist', 'versiones', 'resp'].forEach((k) => delete c[k]);
+  c.resps = resps(o).slice();
+  Object.keys(c).forEach((k) => { if (vacioClaude(k, c[k])) delete c[k]; });
+  return { id: o.id, base: huella(o), ...c };
+};
 function armarExport(desde, hasta, cols) {
   const ahora = new Date(), off = -ahora.getTimezoneOffset();
   const exportado = iso(ahora) + 'T' + pad(ahora.getHours()) + ':' + pad(ahora.getMinutes()) + ':00' + (off < 0 ? '-' : '+') + pad(Math.floor(Math.abs(off) / 60)) + ':' + pad(Math.abs(off) % 60);
