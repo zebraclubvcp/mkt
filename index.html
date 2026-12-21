@@ -709,6 +709,8 @@ details.sec:not([open]) > .sec-h { border-bottom: 0; }
 .filtros-ini button:hover { border-color: var(--muted); }
 .filtros-ini button b { font-size: 20px; line-height: 1; }
 .filtros-ini button span { font-size: 13px; }
+#ini-porasig { scroll-margin-top: 120px; }
+.card.resaltada { box-shadow: 0 0 0 3px var(--info); transition: box-shadow .3s; }
 .filtros-ini button[aria-pressed="true"] { background: var(--ink); color: var(--ink-fg); border-color: var(--ink); }
 .ini-grid { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 1100px) { .ini-grid { grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); } }
@@ -1944,11 +1946,7 @@ function atencion() {
     out.push({ tipo: 'pide', quien: c.de, etiqueta: ['p-bad', 'Te piden'], titulo: '“' + c.texto + '”',
       sub: nombre1(c.de) + ' · en ' + t.titulo + ' · ' + haceCuanto(c.ts || Date.now()) + ' · la tarea está trabada', accion: 'Responder', ir: () => abrir(t) });
   });
-  /* Por asignar con la entrega a 3 días o menos (o ya pasada): hay que elegir a alguien ya. */
-  tareasPorAsignar().filter((t) => diff(t.entrega) <= 3).forEach((t) => {
-    out.push({ tipo: 'asignar', quien: '', etiqueta: ['p-warn', 'Por asignar'], titulo: t.titulo,
-      sub: 'Nadie la tiene · entrega ' + cuando(t.entrega) + ' · ' + marca(t.marca).nombre, accion: 'Asignar', ir: () => asignar(t) });
-  });
+  /* Las Por asignar no van acá: tienen su propia tarjeta en Inicio (las apuradas, en rojo). */
   trabajos().filter(vencida).sort((a, b) => a.entrega.localeCompare(b.entrega)).forEach((t) => {
     out.push({ tipo: 'vencida', quien: resps(t)[0], etiqueta: ['p-bad', 'Vencida'], titulo: t.titulo,
       sub: nombresResp(t) + ' · venció ' + cuando(t.entrega) + ' y sigue ' + estadoDe(t.estado).nombre.toLowerCase(), accion: 'Ver', ir: () => abrir(t) });
@@ -1966,12 +1964,23 @@ function atencion() {
 function vistaInicio() {
   const items = atencion();
   const FILTROS = [['todo', 'Todo'], ['revision', 'Para revisar'], ['pide', 'Te piden'], ['vencida', 'Vencidas'], ['quieta', 'Quietas'], ['asignar', 'Por asignar'], ['tope', 'Gente al tope']];
-  if (!FILTROS.some(([id]) => id === ui.iniFiltro)) ui.iniFiltro = 'todo';
+  /* "Por asignar" no filtra la lista: lleva a su tarjeta. Cuenta las tareas de esa tarjeta. */
+  if (!FILTROS.some(([id]) => id === ui.iniFiltro) || ui.iniFiltro === 'asignar') ui.iniFiltro = 'todo';
+  const pa = tareasPorAsignar();
+  const irPorAsig = () => {
+    const el = document.getElementById('ini-porasig');
+    if (!el) { toast('No hay tareas por asignar'); return; }
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.remove('resaltada'); void el.offsetWidth; el.classList.add('resaltada');
+    setTimeout(() => el.classList.remove('resaltada'), 1200);
+  };
   const fil = ui.iniFiltro;
   const vis = items.filter((i) => fil === 'todo' || i.tipo === fil);
-  const VACIO = { todo: 'Nada te espera. Cuando alguien mande algo a revisión, te pida algo o se venza una tarea, aparece acá.', revision: 'No hay piezas esperando revisión.', pide: 'Nadie te está esperando.', vencida: 'No hay tareas vencidas. ¡Bien!', quieta: 'Nada quieto: todo lo que está activo se movió en los últimos días.', asignar: 'Nada por asignar que entregue en los próximos 3 días.', tope: 'Nadie está al tope: todos pueden recibir tareas.' };
-  const filtrosEl = h('div', { class: 'filtros-ini', role: 'group', 'aria-label': 'Filtrar' }, ...FILTROS.map(([id, txt]) => h('button', { type: 'button', 'aria-pressed': String(fil === id), onclick: () => { ui.iniFiltro = id; guardarUi(); render(); } },
-    h('b', {}, id === 'todo' ? items.length : items.filter((i) => i.tipo === id).length), h('span', {}, txt))));
+  const VACIO = { todo: 'Nada te espera. Cuando alguien mande algo a revisión, te pida algo o se venza una tarea, aparece acá.', revision: 'No hay piezas esperando revisión.', pide: 'Nadie te está esperando.', vencida: 'No hay tareas vencidas. ¡Bien!', quieta: 'Nada quieto: todo lo que está activo se movió en los últimos días.', tope: 'Nadie está al tope: todos pueden recibir tareas.' };
+  const filtrosEl = h('div', { class: 'filtros-ini', role: 'group', 'aria-label': 'Filtrar' }, ...FILTROS.map(([id, txt]) => id === 'asignar'
+    ? h('button', { type: 'button', onclick: irPorAsig }, h('b', {}, pa.length), h('span', {}, txt))
+    : h('button', { type: 'button', 'aria-pressed': String(fil === id), onclick: () => { ui.iniFiltro = id; guardarUi(); render(); } },
+      h('b', {}, id === 'todo' ? items.length : items.filter((i) => i.tipo === id).length), h('span', {}, txt))));
   const atn = h('div', { class: 'card lst' },
     h('div', { class: 'lst-h' }, h('h2', {}, 'Necesita tu atención'), h('small', {}, vis.length + (vis.length === 1 ? ' cosa' : ' cosas'))),
     ...(vis.length ? vis.map((i) => h('div', { class: 'it' }, i.quien ? av(i.quien) : h('span', { class: 'av', title: 'Sin asignar' }, '?'),
@@ -1979,8 +1988,7 @@ function vistaInicio() {
       h('button', { class: 'btn small', onclick: i.ir }, i.accion)))
       : [h('p', { class: 'it-vacio' }, VACIO[fil])]));
   /* Por asignar: lo planificado que todavía no tiene quién lo haga, por fecha de entrega. */
-  const pa = tareasPorAsignar();
-  const porAsig = pa.length ? h('div', { class: 'card lst' },
+  const porAsig = pa.length ? h('div', { class: 'card lst', id: 'ini-porasig' },
     h('div', { class: 'lst-h' }, h('h2', {}, 'Por asignar'), h('small', {}, pa.length + (pa.length === 1 ? ' tarea' : ' tareas'))),
     ...pa.map((t) => h('div', { class: 'it' },
       h('i', { class: 'dot', style: 'background:' + marca(t.marca).color, title: marca(t.marca).nombre }),
