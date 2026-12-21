@@ -60,6 +60,19 @@ Qué probar, en orden:
 
 Si algo falla, copiar lo que dice el cuadro **Registro** (no muestra el token).
 
+## Decisiones para después de la Fase 0 (tomadas por Manu)
+
+1. **Recientes**: son del equipo (las mismas 6 para todos), no de cada persona.
+2. **Links**: colección nueva **`entregas`**, un documento por archivo subido. Sus reglas van en `docs/REGLAS.md`.
+3. **Registro**: comentario automático en la conversación de la tarea ("Salvador subió 3 archivos") que avisa a quien
+   pidió. No cuenta como pendiente (`pendiente: false`).
+4. **Link para revisión**: si la tarea no tiene `link`, se completa con el link de la carpeta. El estado no cambia.
+5. **Quitar links**: Manu, Mica y Agus.
+
+## Estado
+
+Falta que Manu cree el ID de cliente en la consola y pruebe la Fase 0.
+
 ## Fases siguientes (se detallan después de la Fase 0 y de las respuestas abiertas)
 
 - **Fase 1 — Conexión y selector de carpetas en Marcebra**: módulo Drive dentro de `index.html`, selector con migas,
@@ -68,4 +81,4 @@ Si algo falla, copiar lo que dice el cuadro **Registro** (no muestra el token).
 - **Fase 2 — Subir entrega**: botón en el detalle de la tarea, cola de archivos con progreso, cancelar, reintentar;
   la tarea recuerda su carpeta.
 - **Fase 3 — Links y registro**: links de cada archivo y de la carpeta en la tarea, registro "Salvador subió 3 archivos",
-  quitar links (Mica y Agus). Reglas de Firestore en `docs/REGLAS.md`.
+  quitar links (Manu, Mica y Agus). Reglas de Firestore en `docs/REGLAS.md`.
