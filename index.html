@@ -2164,7 +2164,7 @@ const ultimaDevol = (t) => (t.estado === 'proceso' && t.devoluciones && t.devolu
 function mandarRevision(t) {
   const inp = h('input', { id: 'rev-link', type: 'url', value: t.link || '', placeholder: 'https://drive.google.com/…' });
   modal('Mandar a revisión', h('div', { class: 'form' }, campo('Link del entregable en Drive', inp, true),
-      h('p', { class: 'full', style: 'margin:0;font-size:12px;color:var(--muted)' }, 'Con el link, ' + persona(t.pedidoPor).nombre + ' puede revisar la pieza y aprobarla o devolverla con cambios.')),
+      h('p', { class: 'full', style: 'margin:0;font-size:12px;color:var(--muted)' }, 'Con el link, ' + (t.pedidoPor ? persona(t.pedidoPor).nombre + ' puede' : 'Mica o Agus pueden') + ' revisar la pieza y aprobarla o devolverla con cambios.')),
     h('div', { class: 'sheet-foot' }, h('div', { class: 'right' }, h('button', { class: 'btn', onclick: cerrarModal }, 'Cancelar'), h('button', { class: 'btn primary', onclick: () => {
       const l = inp.value.trim(); if (!l) { toast('Pegá el link del Drive para mandarla a revisión'); inp.focus(); return; }
       t.link = l; t.estado = 'revision'; nuevaVersion(t, l); avisar(t, 'revision', quienPidio(t)); guardar(); cerrarModal(); render(); toast('Mandada a revisión');
