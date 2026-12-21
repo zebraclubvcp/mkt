@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marcebra · prueba de Drive (Fase 0)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<script src="https://accounts.google.com/gsi/client" async></script>
+<style>
+:root {
+  --bg: #f3f4f2; --surface: #fff; --surface-2: #f7f8f6; --line: #e2e4df; --fg: #151714; --muted: #6b7068;
+  --ink: #151714; --ink-fg: #fff; --ok: #1f8a4c; --ok-bg: #e5f4ea; --bad: #c2362b; --bad-bg: #fbe7e5;
+  --info: #2b5fd9; --info-bg: #e7eefc; --font: "Onest", ui-sans-serif, system-ui, sans-serif; --r: 14px; --r-sm: 10px;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #121412; --surface: #1b1e1b; --surface-2: #222622; --line: #2e332e; --fg: #eef0ec; --muted: #9aa097;
+  --ink: #eef0ec; --ink-fg: #121412; --ok: #5cc98a; --ok-bg: #1d3326; --bad: #f07a6f; --bad-bg: #3d1f1c;
+  --info: #8eaefc; --info-bg: #1d2740; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 var(--font); }
+main { max-width: 720px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; }
+h1 { font-size: 20px; margin: 4px 0; } h2 { font-size: 15px; margin: 0 0 10px; }
+p { margin: 6px 0; } .muted { color: var(--muted); font-size: 13px; }
+input[type=text] { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); color: var(--fg); font: inherit; }
+button { font: inherit; font-weight: 600; padding: 8px 14px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); cursor: pointer; }
+button.pri { background: var(--ink); color: var(--ink-fg); border-color: var(--ink); }
+button:disabled { opacity: .5; cursor: default; }
+.fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.msg { padding: 10px 12px; border-radius: var(--r-sm); margin-top: 8px; }
+.msg.ok { background: var(--ok-bg); color: var(--ok); } .msg.bad { background: var(--bad-bg); color: var(--bad); } .msg.info { background: var(--info-bg); color: var(--info); }
+.migas { display: flex; flex-wrap: wrap; gap: 4px; font-size: 14px; margin-bottom: 8px; }
+.migas a { color: var(--info); cursor: pointer; text-decoration: none; } .migas span { color: var(--muted); }
+.carpetas { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.carpetas li { padding: 9px 12px; border-bottom: 1px solid var(--line); cursor: pointer; } .carpetas li:last-child { border-bottom: 0; }
+.carpetas li:hover { background: var(--surface-2); }
+.destino { position: sticky; bottom: 0; background: var(--ink); color: var(--ink-fg); padding: 10px 14px; border-radius: var(--r-sm); font-weight: 600; margin-top: 10px; }
+.arch { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px; margin-top: 8px; }
+.barra { height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin: 6px 0; }
+.barra i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .2s; }
+.zona { border: 2px dashed var(--line); border-radius: var(--r); padding: 22px; text-align: center; color: var(--muted); }
+.zona.sobre { border-color: var(--info); color: var(--info); }
+pre { white-space: pre-wrap; font-size: 12px; color: var(--muted); margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Prueba de Drive · Fase 0</h1>
+    <p class="muted">Página de prueba, no es Marcebra. El permiso de Drive vive solo mientras esta pestaña esté abierta.</p>
+  </div>
+
+  <section>
+    <h2>1. ID de cliente</h2>
+    <input type="text" id="clientId" placeholder="xxxxxxxx.apps.googleusercontent.com">
+    <p class="muted">Se guarda en este navegador para no pegarlo cada vez (no es secreto).</p>
+  </section>
+
+  <section>
+    <h2>2. Iniciar sesión con la cuenta de Zebra</h2>
+    <div class="fila">
+      <button class="pri" id="btnLogin">Iniciar sesión con zebraclubcito</button>
+      <button id="btnSalir" hidden>Salir</button>
+    </div>
+    <div id="msgLogin"></div>
+  </section>
+
+  <section id="secCarpetas" hidden>
+    <h2>3. Elegir carpeta</h2>
+    <div class="migas" id="migas"></div>
+    <div class="fila" style="margin-bottom:8px">
+      <input type="text" id="filtro" placeholder="Filtrar en esta carpeta" style="flex:1;min-width:160px">
+      <button id="btnNueva">+ Nueva carpeta</button>
+    </div>
+    <ul class="carpetas" id="lista"></ul>
+    <div class="destino" id="destino">Se sube a: Mi unidad</div>
+  </section>
+
+  <section id="secSubir" hidden>
+    <h2>4. Subir archivos</h2>
+    <label class="zona" id="zona">
+      Arrastrá archivos acá o tocá para elegir
+      <input type="file" id="archivos" multiple hidden>
+    </label>
+    <div id="total" class="muted" style="margin-top:8px"></div>
+    <div id="cola"></div>
+  </section>
+
+  <section>
+    <h2>Registro</h2>
+    <pre id="log"></pre>
+  </section>
+</main>
+
+<script>
+'use strict';
+const CUENTA = 'zebraclubcito@gmail.com';
+const SCOPE = 'https://www.googleapis.com/auth/drive';
+const API = 'https://www.googleapis.com/drive/v3';
+const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
+const CHUNK = 16 * 1024 * 1024; // múltiplo de 256 KB
+const $ = id => document.getElementById(id);
+
+// El token vive solo en esta variable. Nunca se guarda ni se escribe en el registro.
+let token = null, tokenVence = 0, tokenClient = null, esperandoToken = null;
+let ruta = [{ id: 'root', name: 'Mi unidad' }], carpetasNivel = [];
+
+const log = t => { $('log').textContent = new Date().toLocaleTimeString() + '  ' + t + '\n' + $('log').textContent; };
+const msg = (el, tipo, t) => { $(el).innerHTML = t ? `<div class="msg ${tipo}"></div>` : ''; if (t) $(el).firstChild.textContent = t; };
+const mb = n => (n / 1048576).toFixed(n > 104857600 ? 0 : 1) + ' MB';
+
+$('clientId').value = localStorage.getItem('pruebaDriveClientId') || '';
+$('clientId').onchange = () => { localStorage.setItem('pruebaDriveClientId', $('clientId').value.trim()); tokenClient = null; };
+
+// ---------- Login ----------
+function pedirToken(prompt) {
+  const cid = $('clientId').value.trim();
+  if (!cid) return Promise.reject(new Error('Pegá el ID de cliente primero.'));
+  if (!window.google?.accounts?.oauth2) return Promise.reject(new Error('Todavía no cargó el login de Google. Probá de nuevo en unos segundos.'));
+  if (!tokenClient) {
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: cid, scope: SCOPE, login_hint: CUENTA,
+      callback: r => {
+        const p = esperandoToken; esperandoToken = null; if (!p) return;
+        if (r.error) return p.rej(new Error('Google respondió: ' + r.error));
+        if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE))
+          return p.rej(new Error('Falta tildar el permiso de Drive en la ventana de Google. Volvé a intentar y tildalo.'));
+        p.res(r);
+      },
+      error_callback: e => { const p = esperandoToken; esperandoToken = null; p && p.rej(new Error(e.type === 'popup_closed' ? 'Cerraste la ventana de Google.' : 'No se pudo abrir la ventana de Google (' + e.type + ').')); }
+    });
+  }
+  return new Promise((res, rej) => { esperandoToken = { res, rej }; tokenClient.requestAccessToken({ prompt }); });
+}
+
+async function login(prompt = 'select_account') {
+  msg('msgLogin', 'info', 'Abriendo Google…');
+  try {
+    const r = await pedirToken(prompt);
+    // Antes de usarlo, chequear de quién es.
+    const about = await (await fetch(API + '/about?fields=user(emailAddress,displayName)', { headers: { Authorization: 'Bearer ' + r.access_token } })).json();
+    const mail = (about.user?.emailAddress || '').toLowerCase();
+    if (mail !== CUENTA) {
+      google.accounts.oauth2.revoke(r.access_token, () => {});
+      token = null;
+      log('Rechazada la cuenta ' + (mail || '(desconocida)'));
+      msg('msgLogin', 'bad', 'Iniciá sesión con la cuenta de Zebra (zebraclubcito), no con la tuya.');
+      return false;
+    }
+    token = r.access_token; tokenVence = Date.now() + (Number(r.expires_in) || 3600) * 1000;
+    log('Sesión OK: ' + mail + ' (vence en ' + Math.round((tokenVence - Date.now()) / 60000) + ' min)');
+    msg('msgLogin', 'ok', 'Conectado como ' + mail);
+    $('btnSalir').hidden = false; $('secCarpetas').hidden = false; $('secSubir').hidden = false;
+    if (prompt !== '') abrir(ruta.length - 1);
+    return true;
+  } catch (e) { msg('msgLogin', 'bad', e.message); log('Login: ' + e.message); return false; }
+}
+$('btnLogin').onclick = () => login();
+$('btnSalir').onclick = () => {
+  if (token) google.accounts.oauth2.revoke(token, () => {});
+  token = null; $('btnSalir').hidden = true; $('secCarpetas').hidden = true; $('secSubir').hidden = true;
+  msg('msgLogin', '', ''); log('Sesión cerrada');
+};
+
+async function drive(path, opts = {}) {
+  const r = await fetch(API + path, { ...opts, headers: { Authorization: 'Bearer ' + token, ...(opts.headers || {}) } });
+  if (!r.ok) throw new Error('Drive ' + r.status + ': ' + (await r.text()).slice(0, 200));
+  return r.json();
+}
+const comillas = s => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+// ---------- Carpetas ----------
+async function abrir(i) {
+  ruta = ruta.slice(0, i + 1);
+  const actual = ruta[ruta.length - 1];
+  dibujarMigas(); $('lista').innerHTML = '<li class="muted">Cargando…</li>'; $('filtro').value = '';
+  try {
+    const q = `'${actual.id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+    let todos = [], pageToken = '';
+    do {
+      const r = await drive('/files?' + new URLSearchParams({ q, fields: 'nextPageToken,files(id,name)', orderBy: 'name', pageSize: '1000', ...(pageToken ? { pageToken } : {}) }));
+      todos = todos.concat(r.files); pageToken = r.nextPageToken || '';
+    } while (pageToken);
+    carpetasNivel = todos; dibujarLista();
+    log('Carpeta "' + actual.name + '": ' + todos.length + ' subcarpetas');
+  } catch (e) { $('lista').innerHTML = ''; log(e.message); }
+}
+function dibujarMigas() {
+  const m = $('migas'); m.innerHTML = '';
+  ruta.forEach((c, i) => {
+    if (i) m.append(Object.assign(document.createElement('span'), { textContent: '›' }));
+    m.append(Object.assign(document.createElement('a'), { textContent: c.name, onclick: () => abrir(i) }));
+  });
+  $('destino').textContent = 'Se sube a: ' + ruta.map(c => c.name).join(' / ');
+}
+function dibujarLista() {
+  const f = $('filtro').value.trim().toLowerCase(), l = $('lista'); l.innerHTML = '';
+  const vis = carpetasNivel.filter(c => c.name.toLowerCase().includes(f));
+  if (!vis.length) l.innerHTML = '<li class="muted">No hay carpetas acá</li>';
+  vis.forEach(c => l.append(Object.assign(document.createElement('li'), { textContent: '📁 ' + c.name, onclick: () => { ruta.push(c); abrir(ruta.length - 1); } })));
+}
+$('filtro').oninput = dibujarLista;
+$('btnNueva').onclick = async () => {
+  const nombre = (prompt('Nombre de la carpeta nueva') || '').trim(); if (!nombre) return;
+  try {
+    const c = await drive('/files?fields=id,name', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: nombre, mimeType: 'application/vnd.google-apps.folder', parents: [ruta[ruta.length - 1].id] }) });
+    log('Carpeta creada: ' + c.name); ruta.push(c); abrir(ruta.length - 1);
+  } catch (e) { alert('No se pudo crear la carpeta.'); log(e.message); }
+};
+
+// ---------- Subida ----------
+const cola = [];
+const zona = $('zona');
+zona.ondragover = e => { e.preventDefault(); zona.classList.add('sobre'); };
+zona.ondragleave = () => zona.classList.remove('sobre');
+zona.ondrop = e => { e.preventDefault(); zona.classList.remove('sobre'); sumar(e.dataTransfer.files); };
+$('archivos').onchange = e => { sumar(e.target.files); e.target.value = ''; };
+
+function sumar(files) {
+  const carpeta = ruta[ruta.length - 1];
+  for (const f of files) {
+    const it = { file: f, carpeta, enviado: 0, estado: 'esperando', xhr: null, uri: null, el: document.createElement('div') };
+    it.el.className = 'arch'; $('cola').append(it.el); cola.push(it); pintar(it);
+  }
+  siguiente();
+}
+function pintar(it) {
+  const pct = it.file.size ? Math.floor(it.enviado / it.file.size * 100) : 100;
+  const txt = { esperando: 'En espera', subiendo: pct + '% · ' + mb(it.enviado) + ' de ' + mb(it.file.size), listo: 'Listo', error: 'Falló: ' + (it.error || ''), cancelado: 'Cancelado' }[it.estado];
+  it.el.innerHTML = `<div class="fila" style="justify-content:space-between"><b></b><span class="muted"></span></div><div class="barra"><i style="width:${it.estado === 'listo' ? 100 : pct}%"></i></div><div class="fila"></div>`;
+  it.el.querySelector('b').textContent = it.nombreFinal || it.file.name;
+  it.el.querySelector('.muted').textContent = txt;
+  const acc = it.el.querySelector('.fila:last-child');
+  if (it.estado === 'subiendo' || it.estado === 'esperando') acc.append(Object.assign(document.createElement('button'), { textContent: 'Cancelar', onclick: () => cancelar(it) }));
+  if (it.estado === 'error' || it.estado === 'cancelado') acc.append(Object.assign(document.createElement('button'), { textContent: 'Reintentar', onclick: () => { it.estado = 'esperando'; pintar(it); siguiente(); } }));
+  if (it.link) acc.append(Object.assign(document.createElement('a'), { textContent: 'Ver en Drive', href: it.link, target: '_blank' }));
+  const tot = cola.reduce((a, x) => a + x.file.size, 0), env = cola.reduce((a, x) => a + (x.estado === 'listo' ? x.file.size : x.enviado), 0);
+  $('total').textContent = 'Total: ' + mb(env) + ' de ' + mb(tot) + ' · ' + cola.filter(x => x.estado === 'listo').length + ' de ' + cola.length + ' archivos';
+}
+let subiendo = false;
+async function siguiente() {
+  if (subiendo) return;
+  const it = cola.find(x => x.estado === 'esperando'); if (!it) return;
+  subiendo = true;
+  try { await subir(it); } catch (e) { if (it.estado !== 'cancelado') { it.estado = 'error'; it.error = e.message; log(it.file.name + ': ' + e.message); } }
+  pintar(it); subiendo = false; siguiente();
+}
+function cancelar(it) {
+  it.estado = 'cancelado'; if (it.xhr) it.xhr.abort();
+  if (it.uri) fetch(it.uri, { method: 'DELETE' }).catch(() => {}); // libera la subida a medias en Drive
+  it.uri = null; it.enviado = 0; pintar(it); log('Cancelado: ' + it.file.name);
+}
+
+// Nunca sobrescribir: si el nombre existe en la carpeta, sufijo con fecha y hora.
+async function nombreLibre(nombre, carpetaId) {
+  const r = await drive('/files?' + new URLSearchParams({ q: `name='${comillas(nombre)}' and '${carpetaId}' in parents and trashed=false`, fields: 'files(id)', pageSize: '1' }));
+  if (!r.files.length) return nombre;
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const sello = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}`;
+  const punto = nombre.lastIndexOf('.');
+  return punto > 0 ? `${nombre.slice(0, punto)} (${sello})${nombre.slice(punto)}` : `${nombre} (${sello})`;
+}
+
+async function asegurarToken() {
+  if (token && Date.now() < tokenVence - 5 * 60000) return;
+  log('El permiso de Drive está por vencer: renovando…');
+  if (!(await login(''))) throw new Error('Se venció el permiso de Drive. Tocá "Iniciar sesión" y después Reintentar.');
+}
+
+async function subir(it) {
+  it.estado = 'subiendo'; pintar(it);
+  await asegurarToken();
+  const tipo = it.file.type || 'application/octet-stream';
+  if (!it.uri) {
+    it.nombreFinal = await nombreLibre(it.file.name, it.carpeta.id);
+    const r = await fetch(UPLOAD + '?uploadType=resumable&fields=id,name,webViewLink', { method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': tipo, 'X-Upload-Content-Length': String(it.file.size) },
+      body: JSON.stringify({ name: it.nombreFinal, parents: [it.carpeta.id] }) });
+    if (!r.ok) throw new Error('No se pudo iniciar la subida (' + r.status + ')');
+    it.uri = r.headers.get('Location');
+    if (!it.uri) throw new Error('Drive no devolvió la dirección de subida (CORS)');
+    it.enviado = 0; log('Subida iniciada: ' + it.nombreFinal + ' (' + mb(it.file.size) + ')');
+  } else {
+    it.enviado = await consultarAvance(it); log('Retomando ' + it.file.name + ' desde ' + mb(it.enviado));
+    if (it.enviado >= it.file.size) { it.estado = 'listo'; it.uri = null; log('Ya estaba subido: ' + it.file.name); return; }
+  }
+  const t0 = Date.now();
+  while (true) {
+    if (it.estado === 'cancelado') return;
+    await asegurarToken();
+    const fin = Math.min(it.enviado + CHUNK, it.file.size);
+    const r = await enviarTrozo(it, it.enviado, fin, tipo);
+    if (r.status === 308) {
+      const rango = r.getResponseHeader('Range');
+      it.enviado = rango ? Number(rango.split('-')[1]) + 1 : 0; pintar(it);
+    } else if (r.status === 200 || r.status === 201) {
+      const f = JSON.parse(r.responseText);
+      it.estado = 'listo'; it.enviado = it.file.size; it.link = f.webViewLink; it.uri = null;
+      log('Listo: ' + f.name + ' en ' + Math.round((Date.now() - t0) / 1000) + ' s · ' + f.webViewLink);
+      return;
+    } else if (r.status === 404 || r.status === 410) {
+      it.uri = null; throw new Error('La subida venció en Drive. Tocá Reintentar para empezar de nuevo.');
+    } else {
+      throw new Error('Se cortó la subida (' + (r.status || 'sin conexión') + '). Tocá Reintentar para seguir desde donde quedó.');
+    }
+  }
+}
+function enviarTrozo(it, desde, hasta, tipo) {
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest(); it.xhr = x;
+    x.open('PUT', it.uri);
+    x.setRequestHeader('Authorization', 'Bearer ' + token);
+    x.setRequestHeader('Content-Type', tipo);
+    x.setRequestHeader('Content-Range', `bytes ${desde}-${hasta - 1}/${it.file.size}`);
+    x.upload.onprogress = e => { if (e.lengthComputable) { it.enviado = desde + e.loaded; pintar(it); } };
+    x.onload = () => { it.xhr = null; res(x); };
+    x.onerror = () => { it.xhr = null; res(x); };
+    x.onabort = () => { it.xhr = null; rej(new Error('cancelado')); };
+    x.send(it.file.slice(desde, hasta));
+  });
+}
+function consultarAvance(it) {
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', it.uri);
+    x.setRequestHeader('Authorization', 'Bearer ' + token);
+    x.setRequestHeader('Content-Range', `bytes */${it.file.size}`);
+    x.onload = () => {
+      if (x.status === 308) { const r = x.getResponseHeader('Range'); res(r ? Number(r.split('-')[1]) + 1 : 0); }
+      else if (x.status === 200 || x.status === 201) res(it.file.size);
+      else { it.uri = null; rej(new Error('La subida venció en Drive. Tocá Reintentar para empezar de nuevo.')); }
+    };
+    x.onerror = () => rej(new Error('Sin conexión'));
+    x.send();
+  });
+}
+</script>
+</body>
+</html>
