@@ -207,3 +207,38 @@ Cómo probar que quedó bien:
 2. Anotar sobre Mica: el aviso dice "Solo la ves vos". Entrar con la cuenta de Mica (o pedirle que mire):
    esa no le aparece, la de producción sí.
 3. Si aparece "No tenés permiso para guardar esto", la regla no se publicó.
+
+## Novedades leídas — `leidos`
+
+Mismo lugar que los bloques anteriores: adentro de `match /databases/{database}/documents { … }`.
+Un documento por persona (el id es el de la persona: `manu`, `luciano`…) con `hasta` (todo leído hasta ese
+momento) y `sueltos` (avisos leídos de a uno). Cada uno lee y escribe solo el suyo; nadie lo borra.
+
+```
+    match /leidos/{id} {
+      function miId() {
+        return request.auth == null ? '' : {
+          'manucontreras3@gmail.com': 'manu',
+          'colanskymica@gmail.com': 'mica',
+          'agustinan.contacto@gmail.com': 'agus',
+          'luchixo34@gmail.com': 'luciano',
+          'salvacontre.c@gmail.com': 'salva',
+          'bishelsalexismaximiliano@gmail.com': 'maxi',
+          'maxterom@gmail.com': 'santi'
+        }.get(request.auth.token.email.lower(), '');
+      }
+      allow read: if miId() != '' && miId() == id;
+      allow create, update: if miId() != '' && miId() == id
+        && request.resource.data.keys().hasOnly(['hasta', 'sueltos'])
+        && request.resource.data.hasta is number
+        && (!('sueltos' in request.resource.data)
+            || (request.resource.data.sueltos is list && request.resource.data.sueltos.size() <= 100));
+    }
+```
+
+Sin esta regla Marcebra anda igual: lo leído queda guardado en cada dispositivo, como antes (no se sincroniza
+entre celu y compu).
+
+Cómo probar que quedó bien: abrir Marcebra en la compu y en el celu con la misma cuenta. En la compu, ir a
+**Novedades** y tocar **Marcar todo como leído**. En el celu, el número rojo de Novedades tiene que desaparecer
+solo, sin recargar.

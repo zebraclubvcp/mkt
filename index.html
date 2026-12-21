@@ -1076,6 +1076,7 @@ function cortarEscucha() {
   Object.values(ultimo).forEach((m) => m.clear());
   listo = false; temasListo = false; temasBloqueado = false; notasListo = false; notasBloqueado = false; reusListo = false; reusBloqueado = false; comentsListo = false; comentsBloqueado = false; porTarea = new Map(); topesCfg = {}; topesBloqueado = false;
   TAB = new Map(); tabListo = false; tabBloq = false; CHK = []; chkListo = false; chkBloq = false;
+  LEI = { hasta: 0, sueltos: [], listo: false, bloq: false };
 }
 function escuchar() {
   let pendientes = new Set(COLS);
@@ -1101,7 +1102,7 @@ function escuchar() {
     const cambios = typeof qs.docChanges === 'function' ? qs.docChanges().length : 1;
     if (!pendientes.size && (!listo || primera || cambios)) { listo = true; pedirRender(); }
   }, (err) => { console.error(err); gate('No tenés permiso para ver estos datos. Pedile a Manu que agregue tu mail.', true); })));
-  escucharComentarios(); escucharTopes(); escucharTablero(); escucharCheckins();
+  escucharComentarios(); escucharTopes(); escucharTablero(); escucharCheckins(); escucharLeidos();
   if (esAdmin()) { escucharTemas(); escucharNotas(); escucharReuniones(); }
 }
 function escucharTemas() {
@@ -1894,28 +1895,60 @@ function ofrecerWa(r, ms = 12000) {
 }
 const avisar = (o, tipo, para, txt) => { const r = registrarAviso(o, tipo, para, txt); setTimeout(() => ofrecerWa(r), 0); return r; };
 
+/* Lo leído: un documento por persona en "leidos" (hasta = todo leído hasta ese momento; sueltos = avisos leídos de a uno
+   después de "hasta"). Así se sincroniza entre celu y compu. Si todavía no hay documento, se parte de lo guardado en el
+   dispositivo; si falta la regla de Firebase, queda solo en el dispositivo, como antes. En "Ver como…" no se marca nada. */
 const LEIDO_KEY = () => KEY + '-leido-' + ui.yo;
-const leidoHasta = () => { try { return Number(localStorage.getItem(LEIDO_KEY())) || 0; } catch (e) { return 0; } };
+const leidoLocal = () => { try { return Number(localStorage.getItem(LEIDO_KEY())) || 0; } catch (e) { return 0; } };
+const sueltosLocal = () => { try { const v = JSON.parse(localStorage.getItem(LEIDO_KEY() + '-sueltos') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+let LEI = { hasta: 0, sueltos: [], listo: false, bloq: false };
+const claveAviso = (ev) => ev.ts + '-' + ev.autor;
+const estadoLeido = () => (!verComo && LEI.listo && !LEI.bloq ? LEI : { hasta: leidoLocal(), sueltos: sueltosLocal() });
+const esNueva = (ev, e = estadoLeido()) => ev.ts > e.hasta && !e.sueltos.includes(claveAviso(ev));
+function escucharLeidos() {
+  const ref = db.collection('leidos').doc(ui.yo);
+  desuscribir.push(ref.onSnapshot((d) => {
+    const data = d.exists ? d.data() : {};
+    const hasta = Math.max(Number(data.hasta) || 0, leidoLocal());
+    LEI = { hasta, sueltos: (Array.isArray(data.sueltos) ? data.sueltos : sueltosLocal()).filter((k) => parseInt(k, 10) > hasta), listo: true, bloq: false };
+    if (listo) pedirRender();
+  }, (err) => { console.warn(err); LEI = { hasta: 0, sueltos: [], listo: true, bloq: true }; if (listo) pedirRender(); }));
+}
+function guardarLeido(hasta, sueltos) {
+  if (verComo) return;
+  sueltos = [...new Set(sueltos)].filter((k) => parseInt(k, 10) > hasta).slice(-100);
+  try { localStorage.setItem(LEIDO_KEY(), String(hasta)); localStorage.setItem(LEIDO_KEY() + '-sueltos', JSON.stringify(sueltos)); } catch (e) {}
+  if (LEI.listo && !LEI.bloq) {
+    LEI = { ...LEI, hasta, sueltos };
+    if (db) db.collection('leidos').doc(ui.yo).set({ hasta, sueltos }).catch((e) => { console.warn(e); if (e && e.code === 'permission-denied') LEI.bloq = true; });
+  }
+  setTimeout(pintarNav, 0);
+}
+const marcarLeido = (ev) => { const e = estadoLeido(); if (esNueva(ev, e)) guardarLeido(e.hasta, [...e.sueltos, claveAviso(ev)]); };
+const marcarTodoLeido = () => guardarLeido(Date.now(), []);
 function misAvisos() {
   const out = [];
   [...S.tareas, ...S.fechas, ...S.campanias, ...S.temas].forEach((o) => (o.log || []).forEach((ev) => { if ((ev.para || []).includes(ui.yo) && ev.autor !== ui.yo) out.push({ o, ev }); }));
   return out.sort((a, b) => b.ev.ts - a.ev.ts).slice(0, 80);
 }
-const sinLeer = () => { const l = leidoHasta(); return misAvisos().filter((x) => x.ev.ts > l).length; };
+const sinLeer = () => { const e = estadoLeido(); return misAvisos().filter((x) => esNueva(x.ev, e)).length; };
 const haceCuanto = (ts) => { const m = Math.round((Date.now() - ts) / 60000); if (m < 1) return 'recién'; if (m < 60) return 'hace ' + m + ' min'; const hs = Math.round(m / 60); if (hs < 24) return 'hace ' + hs + ' h'; const d = Math.round(hs / 24); return d === 1 ? 'ayer' : 'hace ' + d + ' días'; };
 function vistaNovedades() {
-  const l = leidoHasta();
+  const est = estadoLeido();
   const items = misAvisos();
-  /* Al abrir Novedades queda todo marcado como leído (lo nuevo se ve resaltado esta vez). */
-  try { localStorage.setItem(LEIDO_KEY(), String(Date.now())); } catch (e) {}
-  setTimeout(pintarNav, 0);
-  const abrirO = abrirAviso;
+  const nuevas = items.filter(({ ev }) => esNueva(ev, est)).length;
+  /* Entrar no marca nada: cada aviso queda leído al tocarlo, o todos con "Marcar todo como leído". */
+  const abrirO = (o, ev) => { marcarLeido(ev); pedirRender(); abrirAviso(o); };
+  const barra = items.length ? h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap' },
+    h('span', {}, nuevas ? h('b', {}, nuevas + ' sin leer') : 'Estás al día'),
+    nuevas ? h('button', { class: 'btn small', onclick: () => { marcarTodoLeido(); render(); toast('Listo, todo leído'); } }, 'Marcar todo como leído') : null) : null;
   return h('div', { style: 'display:grid;gap:16px' },
     cabecera('Novedades', 'Lo que te asignaron, devolvieron, comentaron o pidieron.', h('button', { class: 'btn', onclick: () => ir(vistaInicial()) }, '← ' + (esAdmin() ? 'Inicio' : 'Lo mío'))),
-    items.length ? h('div', { class: 'sec' }, ...items.map(({ o, ev }) => h('div', { class: 'row aviso' + (ev.ts > l ? ' nuevo' : ''), tabindex: '0', role: 'button', onclick: () => abrirO(o), onkeydown: (e) => { if (e.key === 'Enter') abrirO(o); } },
+    barra,
+    items.length ? h('div', { class: 'sec' }, ...items.map(({ o, ev }) => { const nueva = esNueva(ev, est); return h('div', { class: 'row aviso' + (nueva ? ' nuevo' : ''), tabindex: '0', role: 'button', onclick: () => abrirO(o, ev), onkeydown: (e) => { if (e.key === 'Enter') abrirO(o, ev); } },
       av(ev.autor),
       h('div', { class: 'tt' }, h('b', {}, h('span', { class: 't' }, textoAviso(o, ev))), h('small', {}, h('span', {}, haceCuanto(ev.ts)), o.estado ? estadoPill(o.estado) : null)),
-      ev.ts > l ? h('span', { class: 'pill p-bad' }, 'Nuevo') : h('span'))))
+      nueva ? h('span', { class: 'pill p-bad' }, 'Nuevo') : h('span')); }))
       : h('div', { class: 'empty' }, 'Todavía no tenés novedades. Acá van a aparecer las tareas que te asignen, las devoluciones y los comentarios.'));
 }
 
@@ -2078,18 +2111,12 @@ function vistaLoMio() {
       accion, ['pedido', 'proceso'].includes(t.estado) && !p ? h('button', { class: 'btn small', onclick: () => (corriendo(t) ? pararTimer(t) : arrancarTimer(t)) }, corriendo(t) ? '■ ' + relojTxt(t.timers[ui.yo]) : '▶ Contar') : null,
       espera ? h('small', { class: 'espera' }, espera) : null);
   };
-  const avisos = misAvisos().slice(0, 5);
-  const l = leidoHasta();
   return h('div', { style: 'display:grid;gap:18px' },
     franjaNovedades(),
     h('div', { class: 'pagehead' }, h('div', {}, h('p', { class: 'kicker' }, fechaLarga()), h('h1', {}, 'Lo tuyo, ' + yo().nombre), h('p', {}, 'Ordenado por fecha de entrega. Cada tarea te dice cuál es el próximo paso.'))),
     franjaObjetivo(), tarjetaCheckin(), carga, pend,
     h('div', { class: 'card lst' }, h('div', { class: 'lst-h' }, h('h2', {}, 'Para hacer'), h('small', {}, ts.length ? ts.length + (ts.length === 1 ? ' tarea' : ' tareas') : '')),
-      ...(ts.length ? ts.map(filaT) : [h('p', { class: 'it-vacio' }, 'No tenés nada para hacer. Cuando te asignen una tarea, aparece acá con su fecha de entrega.')])),
-    h('div', { class: 'card lst' }, h('div', { class: 'lst-h' }, h('h2', {}, 'Novedades'), avisos.length ? h('button', { class: 'link', onclick: () => ir('novedades') }, 'Ver todas') : null),
-      ...(avisos.length ? avisos.map(({ o, ev }) => h('div', { class: 'it', role: 'button', tabindex: '0', style: 'cursor:pointer', onclick: () => abrirAviso(o), onkeydown: (e) => { if (e.key === 'Enter') abrirAviso(o); } }, av(ev.autor),
-        h('div', { class: 'it-t' }, h('span', {}, textoAviso(o, ev)), h('small', {}, haceCuanto(ev.ts))), ev.ts > l ? h('span', { class: 'pill p-bad' }, 'Nuevo') : null))
-        : [h('p', { class: 'it-vacio' }, 'Acá vas a ver lo que te asignen, las devoluciones y los comentarios.')])));
+      ...(ts.length ? ts.map(filaT) : [h('p', { class: 'it-vacio' }, 'No tenés nada para hacer. Cuando te asignen una tarea, aparece acá con su fecha de entrega.')])));
 }
 
 /* ===== navegación ===== */
@@ -2116,7 +2143,7 @@ function pintarNav() {
   $('#nav').replaceChildren(...vis.map(mk));
   $('#tabs').replaceChildren(...vis.map(mk));
   /* Botón Novedades: siempre a mano, arriba de todo, con el número de sin leer en rojo. */
-  const nuevas = ui.vista === 'novedades' ? 0 : sinLeer();
+  const nuevas = sinLeer();
   document.querySelectorAll('.nov-btn').forEach((b) => {
     b.setAttribute('aria-current', ui.vista === 'novedades' ? 'page' : 'false');
     b.setAttribute('aria-label', nuevas ? 'Novedades: ' + nuevas + ' sin leer' : 'Novedades');
