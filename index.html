@@ -453,6 +453,63 @@ details.sec:not([open]) > .sec-h { border-bottom: 0; }
 .ficha-tarea .fila2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 @media (min-width: 901px) { .scrim.drawer .sheet.ficha-tarea { width: min(720px, 100%); } }
 .sheet-foot .right { flex-wrap: wrap; justify-content: flex-end; }
+/* Ficha de tarea (solo para mirar): cabecera fija, avisos, pestañas. En compu, panel de 600 px; en el celu, pantalla completa
+   y queda fija solo la línea del título con el botón principal. */
+.scrim.drawer .sheet.ficha { grid-template-rows: minmax(0, 1fr); }
+.scrim.drawer .ficha .d-body { padding: 0; gap: 0; }
+.f-scroll { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); }
+.f-scroll > *, .f-titlebar > * { min-width: 0; }
+.f-scroll a.btn { text-decoration: none; }
+.f-head { position: sticky; top: 0; z-index: 3; background: var(--surface); border-bottom: 1px solid var(--line); padding: 14px 56px 12px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; }
+.f-titlebar { display: contents; }
+.f-marca { order: 1; flex-basis: 100%; margin: 0; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+.f-tit { order: 2; flex-basis: 100%; font-size: 22px; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+.f-pills { order: 3; flex-basis: 100%; }
+.f-main { order: 4; display: flex; gap: 6px; align-items: center; }
+.f-acc2 { order: 5; }
+.f-volver { display: none; }
+.f-x { position: absolute; top: 12px; right: 14px; }
+.f-espera { font-size: 13px; color: var(--muted); font-weight: 500; }
+.f-alertas { display: grid; gap: 8px; padding: 12px 18px 0; }
+.f-alertas:empty { display: none; }
+.f-alertas > * { margin: 0; }
+.f-devol { font-size: 13px; gap: 6px; padding: 10px 12px; }
+.f-devol span { white-space: pre-wrap; }
+.f-tabsbar { padding: 12px 18px 0; }
+.f-tabs .f-n { font-weight: 700; }
+.f-pane { display: grid; gap: 18px; padding: 14px 18px 28px; }
+.f-sec { display: grid; gap: 8px; }
+.f-sec-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.f-sec-h h3, .f-pane .field > label { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.f-caja { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px 14px; white-space: pre-wrap; font-size: 15px; }
+.f-txt { margin: 0; white-space: pre-wrap; font-size: 14px; }
+.f-imgs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.f-imgs .thumb { width: auto; height: auto; aspect-ratio: 1; }
+.f-vertodas { display: grid; place-content: center; text-align: center; gap: 2px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.f-vertodas b { font-size: 18px; color: var(--fg); }
+.f-vers, .f-lista { display: grid; gap: 6px; font-size: 13px; }
+.f-ver { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.f-sinbrief { display: grid; justify-items: start; gap: 8px; padding: 16px; border: 1.5px dashed var(--line); border-radius: var(--r-sm); color: var(--muted); font-size: 13px; }
+.f-sinbrief b { color: var(--fg); font-size: 15px; }
+@media (min-width: 901px) { .scrim.drawer .sheet.ficha { width: min(600px, 100%); } }
+@media (max-width: 900px) {
+  .scrim.drawer .sheet.ficha { height: 100%; max-height: none; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); }
+  .f-head { display: contents; }
+  /* En el celu la línea fija (Volver · título · botón) va primero; la marca, las pastillas y los demás botones debajo, y se van con el scroll. */
+  .f-titlebar { order: -1; }
+  .f-marca, .f-pills, .f-acc2 { order: 0; }
+  .f-x { display: none; }
+  .f-titlebar { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 3; background: var(--surface); border-bottom: 1px solid var(--line); padding: 8px 16px; }
+  .f-volver { display: inline-flex; flex: none; border: 0; background: none; padding: 6px 0; font-weight: 500; color: var(--muted); }
+  .f-tit { flex: 1; min-width: 0; font-size: 17px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .f-main { flex: none; }
+  .f-main .btn { padding: 7px 12px; font-size: 13px; }
+  .f-espera { font-size: 12px; max-width: 110px; }
+  .f-marca { padding: 12px 16px 0; }
+  .f-pills, .f-acc2 { padding: 10px 16px 0; }
+  .f-alertas, .f-tabsbar { padding-inline: 16px; }
+  .f-pane { padding-inline: 16px; }
+}
 /* hoja de ruta */
 .proy-avs { margin-left: auto; display: inline-flex; }
 .proy-avs .av + .av { margin-left: -6px; }
@@ -3598,8 +3655,8 @@ function modal(titulo, cuerpo, pie, opts = {}) {
   const scrim = opts.panel
     ? h('div', { class: 'scrim drawer', onclick: (e) => { if (e.target === scrim) cerrarModal(); } },
         h('div', { class: 'sheet' + (opts.clase ? ' ' + opts.clase : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo },
-          h('div', { class: 'd-head' }, opts.cabeza || null, h('h2', {}, titulo), h('button', { class: 'd-x', 'aria-label': 'Cerrar', onclick: cerrarModal }, '×')),
-          h('div', { class: 'd-body' }, cuerpo), h('div', { class: 'd-foot' }, pie)))
+          opts.sinCabeza ? null : h('div', { class: 'd-head' }, opts.cabeza || null, h('h2', {}, titulo), h('button', { class: 'd-x', 'aria-label': 'Cerrar', onclick: cerrarModal }, '×')),
+          h('div', { class: 'd-body' }, cuerpo), pie ? h('div', { class: 'd-foot' }, pie) : null))
     : h('div', { class: 'scrim', onclick: (e) => { if (e.target === scrim) cerrarModal(); } },
     h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo }, h('h2', {}, titulo), cuerpo, pie));
   $('#modal').replaceChildren(scrim);
@@ -3785,6 +3842,167 @@ function despuesTarea(x, antesResps, antesEstado, nueva) {
   }
   return r;
 }
+/* ===== Ficha de tarea: lo que se abre al tocar una tarea que ya existe =====
+   Arriba, la cabecera con el próximo paso; abajo, pestañas Pedido / Conversación / Historial. No tiene campos:
+   para cambiar datos está "Editar" (Mica, Agus, Manu y el responsable), que abre el formulario de siempre. */
+let fichaTab = 'pedido';
+const BRIEF_TXT = 'Me falta el brief: qué va, referencias y notas';
+const dominio = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'link'; } };
+const chipLink = (u, txt) => h('a', { class: 'btn small', href: u, target: '_blank', rel: 'noopener' }, (txt || dominio(u)) + ' ↗');
+function pedirBrief(x, para) {
+  if (verComo) { avisoSoloLectura(); return; }
+  db.collection('comentarios').doc().set({ tarea: x.id, de: ui.yo, texto: BRIEF_TXT, ts: Date.now(), pendiente: true, para, resuelto: false })
+    .catch((e) => { console.error(e); toast(e && e.code === 'permission-denied' ? 'No tenés permiso para comentar' : 'No se pudo enviar: revisá la conexión'); });
+  if (esAdmin() || esDe(x, ui.yo)) { registrarAviso(x, 'pendiente', [para], BRIEF_TXT); guardar(); }
+  setTimeout(() => ofrecerWa({ o: x, ev: { ts: Date.now(), autor: ui.yo, tipo: 'pendiente', para: [para], txt: BRIEF_TXT } }, 20000), 0);
+  toast('Listo: le pediste el brief a ' + nombre1(para) + '. La tarea queda trabada.');
+}
+function fichaTarea(t, op) {
+  const x = t, admin = esAdmin(), mia = esDe(x, ui.yo);
+  const reabrir = () => { if (S.tareas.includes(x)) fichaTarea(x, op); };
+  const m = marca(x.marca);
+
+  /* --- cabecera --- */
+  const n = diff(x.entrega);
+  const entregada = ENTREGADO.includes(x.estado);
+  const cuandoTxt = cuando(x.entrega), corta = fCorta(x.entrega);
+  const entTxt = (vencida(x) ? 'Venció ' : 'Entrega ') + (cuandoTxt === corta ? corta : cuandoTxt + ' · ' + corta);
+  const entCls = entregada ? 'p-muted' : vencida(x) ? 'p-bad' : n <= 1 ? 'p-warn' : 'p-muted';
+  const pills = h('div', { class: 'f-pills chips' },
+    h('span', { class: 'pill ' + entCls }, entTxt),
+    x.publica ? h('span', { class: 'pill p-muted' }, 'Sale ' + fCorta(x.publica)) : null,
+    x.pedidoPor ? h('span', { class: 'pill p-muted' }, 'Lo pidió ' + nombre1(x.pedidoPor)) : null,
+    !mia || resps(x).length > 1 ? h('span', { class: 'pill p-muted' }, porAsignar(x) ? 'Sin responsable' : 'Hace ' + nombresResp(x)) : null,
+    estadoPill(x.estado),
+    x.prioridad === 'Urgente' || x.prioridad === 'Alta' ? h('span', { class: 'pill ' + (x.prioridad === 'Urgente' ? 'p-bad' : 'p-warn') }, x.prioridad) : null);
+
+  /* Botón principal: el próximo paso según el estado y quién mira. */
+  const btn = (txt, fn, prim) => h('button', { class: 'btn' + (prim ? ' primary' : ''), onclick: fn }, txt);
+  const revisa = x.pedidoPor ? nombre1(x.pedidoPor) : 'Mica o Agus';
+  let principal = [];
+  if (porAsignar(x)) { if (admin) principal = [btn('Asignar', () => asignar(x), true)]; }
+  else if (x.estado === 'pedido' && mia) principal = [btn('Empezar', () => { mover(x, 'proceso'); reabrir(); }, true)];
+  else if (x.estado === 'proceso' && mia) principal = [btn('Mandar a revisión', () => mandarRevision(x), true)];
+  else if (x.estado === 'revision') principal = admin ? [btn('Aprobar', () => { mover(x, 'aprobado'); reabrir(); }, true), btn('Devolver', () => devolver(x))]
+    : [h('span', { class: 'f-espera' }, 'Lo está revisando ' + revisa)];
+  else if (x.estado === 'aprobado' && admin) principal = [btn('Marcar publicada', () => { mover(x, 'publicado'); reabrir(); }, true)];
+
+  /* Cronómetro (solo el responsable, mientras la pieza no está aprobada), Mover a… y Editar. */
+  const crono = h('span', { style: 'display:contents' });
+  const pintarCronoF = () => {
+    if (!mia || ['aprobado', 'publicado'].includes(x.estado) || porAsignar(x)) { crono.replaceChildren(); return; }
+    const on = corriendo(x);
+    crono.replaceChildren(on
+      ? h('button', { class: 'btn primary', onclick: () => { const hs = pararTimer(x, true); guardar(); render(); pintarCronoF(); toast('Sumaste ' + String(hs).replace('.', ',') + ' h'); } }, '■ Parar · ' + relojTxt(x.timers[ui.yo]))
+      : h('button', { class: 'btn', onclick: () => { arrancarTimer(x); pintarCronoF(); } }, '▶ Contar tiempo'));
+  };
+  pintarCronoF();
+  const puedeEditar = admin || mia;
+  const acc2 = h('div', { class: 'f-acc2 chips' }, crono, botonMoverA(x, op && op.cual),
+    puedeEditar ? btn('Editar', () => abrirTarea(x, null, { ...(op || {}), editar: true })) : null);
+
+  const cab = h('div', { class: 'f-head' },
+    h('p', { class: 'f-marca' }, h('i', { class: 'dot', style: 'background:' + m.color }), m.nombre + ' · ' + x.tipo + (x.fiesta && x.fiesta.nombre ? ' · ' + x.fiesta.nombre : '')),
+    h('div', { class: 'f-titlebar' },
+      h('button', { class: 'f-volver', onclick: cerrarModal }, '← Volver'),
+      h('h2', { class: 'f-tit' }, x.titulo || 'Tarea'),
+      principal.length ? h('div', { class: 'f-main' }, ...principal) : null),
+    pills, acc2,
+    h('button', { class: 'd-x f-x', 'aria-label': 'Cerrar', onclick: cerrarModal }, '×'));
+
+  /* --- avisos arriba del contenido: devolución sin resolver y tarea trabada --- */
+  const conv = conversacion(x);
+  const dv = ultimaDevol(x);
+  const proxV = versionesDe(x).length + 1;
+  const devolBox = dv ? h('div', { class: 'devol f-devol' },
+    h('b', {}, (mia ? nombre1(dv.autor) + ' te pidió cambios' : nombre1(dv.autor) + ' pidió cambios') + ' · ' + cuando(dv.fecha)),
+    h('span', {}, dv.texto),
+    mia ? h('div', {}, btn('Ya lo cambié · mandar V' + proxV, () => mandarRevision(x), true)) : null) : null;
+  const alertas = h('div', { class: 'f-alertas' }, devolBox, conv.franja);
+
+  /* --- Pedido --- */
+  const imgs = x.imagenes || [];
+  const refsTxt = x.referencias || '';
+  const links = refsTxt.split(/\s+/).filter((u) => /^https?:\/\//.test(u));
+  const refsResto = refsTxt.split('\n').map((l) => l.replace(/https?:\/\/\S+/g, '').trim()).filter(Boolean).join('\n');
+  const tieneBrief = !!((x.contenido || '').trim() || refsTxt.trim() || imgs.length || (x.brief || '').trim());
+  const sec = (titulo, ...kids) => h('section', { class: 'f-sec' }, h('div', { class: 'f-sec-h' }, ...(Array.isArray(titulo) ? titulo : [h('h3', {}, titulo)])), ...kids);
+  const miniaturas = () => {
+    const mas = imgs.length > 4;
+    const vis = mas ? imgs.slice(0, 3) : imgs;
+    const kids = vis.map((ref, i) => {
+      const img = h('img', { alt: 'Imagen de referencia ' + (i + 1) });
+      if (ref.startsWith('data:')) img.src = ref; else cargarImagen(ref).then((s) => { if (s) img.src = s; }).catch(() => {});
+      return h('div', { class: 'thumb' }, h('button', { type: 'button', class: 'ver', 'aria-label': 'Ver imagen ' + (i + 1) + ' en grande', onclick: () => verImagenes(imgs, i, x.titulo) }, img));
+    });
+    if (mas) kids.push(h('button', { type: 'button', class: 'thumb f-vertodas', onclick: () => verImagenes(imgs, 3, x.titulo) }, h('b', {}, '+' + (imgs.length - 3)), h('span', {}, 'Ver todas')));
+    return h('div', { class: 'f-imgs' }, ...kids);
+  };
+  const copiar = () => navigator.clipboard.writeText(x.contenido).then(() => toast('Copiado')).catch(() => toast('No se pudo copiar'));
+  const vs = versionesDe(x);
+  const quienHace = mia ? 'Lo que mandaste' : 'Lo que mandó ' + nombresResp(x);
+  const enviado = vs.length || x.link ? sec(quienHace, h('div', { class: 'f-vers' },
+    ...(vs.length ? vs.slice().reverse().map((v) => h('div', { class: 'f-ver' }, h('b', {}, 'V' + v.n), h('span', { class: 'muted' }, fCorta(iso(new Date(v.ts)))),
+      v.ok ? h('span', { class: 'pill p-ok' }, 'Aprobada') : v.devol ? h('span', { class: 'pill p-warn' }, 'Con cambios') : h('span', { class: 'pill st-revision' }, 'En revisión'),
+      v.link ? chipLink(v.link) : null))
+      : [h('div', { class: 'f-ver' }, h('b', {}, 'Entregable'), chipLink(x.link))]))) : null;
+  /* Sin brief: se le pide a quien la pidió (sin "pedido por", a Mica). Si quien mira es esa persona, lo carga ella. */
+  const aQuien = x.pedidoPor || 'mica';
+  const sinBrief = h('div', { class: 'f-sinbrief' });
+  const pintarSinBrief = () => {
+    const yaPedido = comentsDe(x).some((c) => c.pendiente && !c.resuelto && c.texto === BRIEF_TXT);
+    sinBrief.replaceChildren(h('b', {}, 'Esta tarea llegó sin brief'),
+      h('span', {}, 'No tiene qué va en la pieza, referencias ni notas.'),
+      ui.yo === aQuien ? (admin ? btn('Cargar el brief', () => abrirTarea(x, null, { ...(op || {}), editar: true }), true) : null)
+        : yaPedido ? h('span', { class: 'pill p-warn' }, 'Ya se le pidió a ' + nombre1(aQuien))
+        : comentsBloqueado ? null : btn('Pedir el brief a ' + nombre1(aQuien), () => pedirBrief(x, aQuien), true));
+  };
+  pintarSinBrief();
+  const panePedido = h('div', { class: 'f-pane' },
+    ...(tieneBrief ? [
+      (x.contenido || '').trim() ? sec([h('h3', {}, 'Qué va en la pieza'), navigator.clipboard ? h('button', { class: 'btn small', onclick: copiar }, 'Copiar') : null], h('div', { class: 'f-caja' }, x.contenido)) : null,
+      imgs.length || refsTxt.trim() ? sec('Referencias', imgs.length ? miniaturas() : null, links.length ? h('div', { class: 'chips' }, ...links.map((u) => chipLink(u))) : null, refsResto ? h('p', { class: 'f-txt' }, refsResto) : null) : null,
+      (x.brief || '').trim() ? sec(x.pedidoPor ? 'Notas de ' + nombre1(x.pedidoPor) : 'Notas', h('p', { class: 'f-txt' }, x.brief)) : null,
+    ] : [sinBrief]),
+    enviado);
+
+  /* --- Conversación (la de siempre) --- */
+  const nConv = () => (x.devoluciones || []).length + (x.comentarios || []).length + comentsDe(x).length;
+  const paneConv = h('div', { class: 'f-pane' }, conv.bloque);
+
+  /* --- Historial: asignación, tiempos por estado, horas y versiones --- */
+  const asig = (x.log || []).filter((e) => e.tipo === 'asignada');
+  const paneHist = h('div', { class: 'f-pane' },
+    sec('Asignación', h('div', { class: 'f-lista' },
+      h('span', {}, 'Lo pidió ' + (x.pedidoPor ? persona(x.pedidoPor).nombre : '—') + (x.creado ? ' · ' + fCorta(x.creado) : '')),
+      ...asig.map((e) => h('span', {}, nombre1(e.autor) + ' se la asignó a ' + e.para.map(nombre1).join(', ') + ' · ' + horaDe(e.ts))),
+      h('span', {}, porAsignar(x) ? 'Todavía no tiene responsable' : 'Hoy la tiene ' + nombresResp(x)))),
+    bloqueTiempos(x),
+    sec('Horas', h('div', { class: 'f-lista' }, h('span', {}, 'Estimadas: ' + String(x.horasEst || 0).replace('.', ',') + ' h · Reales: ' + String(x.horasReal || 0).replace('.', ',') + ' h'))),
+    bloqueVersiones(x) || sec('Versiones', h('span', { class: 'muted' }, 'Todavía no se mandó ninguna versión.')));
+
+  /* --- pestañas --- */
+  const PANES = { pedido: panePedido, conv: paneConv, hist: paneHist };
+  if (!PANES[fichaTab]) fichaTab = 'pedido';
+  const cuenta = h('span', { class: 'f-n' });
+  const tabsEl = h('div', { class: 'seg f-tabs', role: 'tablist', 'aria-label': 'Secciones de la tarea' });
+  const cont = h('div', {});
+  const pintarTabs = () => {
+    const nc = nConv(); cuenta.textContent = nc ? ' ' + nc : '';
+    tabsEl.replaceChildren(...[['pedido', 'Pedido'], ['conv', 'Conversación'], ['hist', 'Historial']].map(([id, txt]) =>
+      h('button', { role: 'tab', 'aria-selected': String(fichaTab === id), 'aria-pressed': String(fichaTab === id), onclick: () => { fichaTab = id; pintarTabs(); } }, txt, id === 'conv' ? cuenta : null)));
+    cont.replaceChildren(PANES[fichaTab]);
+  };
+  pintarTabs();
+  /* Cuando llegan comentarios: la conversación se repinta sola (conversacion()); acá se suman el contador y el aviso de brief. */
+  const pintarConv = hiloVivo;
+  hiloVivo = () => { pintarConv(); pintarSinBrief(); const nc = nConv(); cuenta.textContent = nc ? ' ' + nc : ''; };
+
+  const cuerpo = h('div', { class: 'f-scroll' }, cab, alertas, h('div', { class: 'f-tabsbar' }, tabsEl), cont);
+  modal(x.titulo || 'Tarea', cuerpo, null, { panel: true, clase: 'ficha', sinCabeza: true });
+  const ta = cuerpo.querySelector('#cm-texto'); if (ta) autoAltura(ta)();
+}
+
 function abrirTarea(t, base, op) {
   const nueva = !t;
   const admin = esAdmin();
@@ -3792,6 +4010,8 @@ function abrirTarea(t, base, op) {
   if (nueva && !admin) return;
   /* Producción no ve las tareas por asignar (ni por un link viejo). Por ahora no las puede tomar. */
   if (t && !admin && porAsignar(t)) { toast('Esta tarea todavía no está asignada'); return; }
+  /* Una tarea que ya existe se abre en la ficha (solo para mirar y actuar). El formulario queda para "Editar" y para las nuevas. */
+  if (t && !(op && op.editar)) { fichaTarea(t, op); return; }
   const x = t || nuevaTarea(base);
   let imagenes = (x.imagenes || []).slice();
   const soloLectura = !admin;
