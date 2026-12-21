@@ -150,3 +150,60 @@ la vista Feed y el cronómetro **no necesitan regla nueva**: se guardan adentro 
 
 Cómo probar que quedó bien: entrar como Mica o Agustina, ir a **Marcas**, tocar **Cargar kit** en una marca y
 guardar. Si aparece "Falta la regla de Firebase para guardar esto", la regla no se publicó.
+
+## Anotaciones de cumplimiento — `notas`
+
+Mismo lugar que los bloques anteriores: adentro de `match /databases/{database}/documents { … }`.
+Respeta lo que ya hace la app:
+
+- **Manu** lee, crea, cambia y borra todas.
+- **Mica y Agustina** solo ven las que no son privadas (no ven las que hablan de ellas). Pueden anotar
+  sobre producción y freelancers, y cambiar o borrar solo las que escribieron ellas.
+- **Producción** no ve ninguna.
+- Una anotación sobre Mica o Agus queda marcada como privada sí o sí: nadie puede guardarla como pública.
+
+```
+    match /notas/{id} {
+      function miId() {
+        return request.auth == null ? '' : {
+          'manucontreras3@gmail.com': 'manu',
+          'colanskymica@gmail.com': 'mica',
+          'agustinan.contacto@gmail.com': 'agus',
+          'luchixo34@gmail.com': 'luciano',
+          'salvacontre.c@gmail.com': 'salva',
+          'bishelsalexismaximiliano@gmail.com': 'maxi',
+          'maxterom@gmail.com': 'santi'
+        }.get(request.auth.token.email.lower(), '');
+      }
+      function esJefe() { return miId() == 'manu'; }
+      function esAdmin() { return miId() in ['manu', 'mica', 'agus']; }
+      // "privada" tiene que decir la verdad: true si la anotación es sobre Mica o Agus.
+      function privadaOk(d) { return d.privada == (d.sobre in ['mica', 'agus']); }
+      // Mica y Agus solo pueden escribir anotaciones públicas (o sea, no sobre ellas).
+      function puedeEscribir(d) { return privadaOk(d) && (esJefe() || d.privada == false); }
+
+      // Leer: Manu todas; Mica y Agus solo las no privadas (la app ya pide solo esas).
+      allow read: if esJefe() || (esAdmin() && resource.data.privada == false);
+      // Crear: a nombre propio.
+      allow create: if esAdmin()
+        && request.resource.data.autor == miId()
+        && puedeEscribir(request.resource.data);
+      // Cambiar: Manu cualquiera; Mica y Agus las suyas. El autor no cambia.
+      allow update: if esAdmin()
+        && (esJefe() || resource.data.autor == miId())
+        && request.resource.data.autor == resource.data.autor
+        && puedeEscribir(request.resource.data);
+      // Borrar: Manu cualquiera; Mica y Agus las suyas.
+      allow delete: if esJefe() || (esAdmin() && resource.data.autor == miId());
+    }
+```
+
+Sin esta regla el balance anda igual, pero en **Equipo y carga → Balance** sale el aviso
+"Firebase todavía no deja guardar anotaciones" y no aparecen los botones de anotar.
+
+Cómo probar que quedó bien:
+1. Entrar como Manu, ir a **Equipo y carga → Balance**, tocar **+ Anotación** sobre alguien de producción y guardar.
+   Recargar la página: tiene que seguir ahí.
+2. Anotar sobre Mica: el aviso dice "Solo la ves vos". Entrar con la cuenta de Mica (o pedirle que mire):
+   esa no le aparece, la de producción sí.
+3. Si aparece "No tenés permiso para guardar esto", la regla no se publicó.
