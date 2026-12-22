@@ -580,7 +580,7 @@ details.sec:not([open]) > .sec-h { border-bottom: 0; }
 .cg-f { display: grid; grid-template-columns: auto 150px minmax(200px, 1fr) auto 210px; gap: 8px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 .cg-f:first-child { border-top: 0; }
 .cg-n b { display: block; } .cg-n small { color: var(--muted); font-size: 12px; }
-.slots { display: flex; gap: 4px; }
+.slots { display: flex; flex-wrap: wrap; gap: 4px; min-height: 14px; }
 .slots i { flex: 1; height: 14px; border-radius: 4px; min-width: 8px; }
 .cg-d { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin-top: 6px; font-size: 12px; color: var(--muted); }
 .cg-d b.bad { color: var(--bad); } .cg-d b.warn { color: var(--warn); } .cg-d b.ok { color: var(--ok); }
@@ -910,6 +910,14 @@ details.sec:not([open]) > .sec-h { border-bottom: 0; }
 .ft.pas { opacity: .55; }
 .ft .pill { align-self: flex-start; }
 @media (max-width: 520px) { .ft { padding: 6px; } .ft b { font-size: 11px; } .ft .pill { font-size: 10px; } }
+/* Celu angosto: el encabezado (logo, Novedades, Ver como, Salir) tiene que entrar sin correr la pantalla de costado. */
+@media (max-width: 430px) {
+  .topbar-row { gap: 6px; }
+  .topbar .brand { gap: 6px; padding: 0; }
+  .topbar .brand-mark { width: 32px; height: 39px; }
+  .topbar .brand b { font-size: 15px; }
+  .topbar-row .btn, .topbar-row .nov-btn { padding-inline: 8px; font-size: 12px; }
+}
 #crono-pill { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: flex; align-items: center; gap: 8px; max-width: min(420px, calc(100% - 32px)); padding: 6px 6px 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 13px; }
 #crono-pill .cp-t { border: 0; background: none; padding: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (max-width: 900px) { #crono-pill { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } }
@@ -1246,7 +1254,10 @@ const pendienteDe = (o) => comentsDe(o).find((c) => c.pendiente && !c.resuelto) 
 const trabada = (o) => !!pendienteDe(o);
 /* Tope de tareas por persona. Activas = tareas (no fechas del calendario) sin empezar, en proceso o en revisión.
    El tope vive en config/equipo { topes: { id: n } }; si falta, 5 para producción y freelancers, 6 para Mica y Agustina.
-   Manu no tiene tope. Al tope no se le puede asignar otra tarea (se valida en la pantalla). */
+   Manu no tiene tope. Al tope no se le puede asignar otra tarea (se valida en la pantalla).
+   TOPES_ACTIVOS en false = sin límite para nadie (pedido de Manu, 22/12/2026). Los topes guardados no se tocan:
+   para volver a usarlos alcanza con ponerlo en true. */
+const TOPES_ACTIVOS = false;
 const ACTIVOS = ['pedido', 'proceso', 'revision'];
 let topesCfg = {}, topesBloqueado = false;
 function escucharTopes() {
@@ -1255,7 +1266,8 @@ function escucharTopes() {
     if (listo) pedirRender();
   }, (err) => { console.error(err); topesBloqueado = true; if (listo) pedirRender(); }));
 }
-const conTope = (id) => !!id && !(EQUIPO.find((p) => p.id === id) || {}).jefe;
+const llevaCarga = (id) => !!id && !(EQUIPO.find((p) => p.id === id) || {}).jefe;
+const conTope = (id) => TOPES_ACTIVOS && llevaCarga(id);
 const topeDe = (id) => { const v = Number(topesCfg[id]); if (v > 0) return v; return (EQUIPO.find((p) => p.id === id) || {}).admin ? 6 : 5; };
 const activasDe = (id) => S.tareas.filter((t) => esDe(t, id) && ACTIVOS.includes(t.estado));
 const alTope = (id) => conTope(id) && activasDe(id).length >= topeDe(id);
@@ -2024,7 +2036,11 @@ const fechaLarga = () => { const d = parse(HOY); return ['Domingo', 'Lunes', 'Ma
 const trabajoPorId = (id) => S.tareas.find((t) => t.id === id) || S.fechas.find((f) => f.id === id) || null;
 /* Pendientes de la conversación sin resolver (los de tareas borradas no cuentan). */
 const pendientesAbiertos = () => S.comentarios.filter((c) => c.pendiente && !c.resuelto && trabajoPorId(c.tarea));
-const gentesConTope = () => [...EQUIPO.filter((p) => !p.admin), ...S.freelancers, ...EQUIPO.filter((p) => p.admin && conTope(p.id))];
+const gentesConTope = () => [...EQUIPO.filter((p) => !p.admin), ...S.freelancers, ...EQUIPO.filter((p) => p.admin && llevaCarga(p.id))];
+/* Sin topes, las barras se miden contra la persona con más tareas: sirven para comparar, no para limitar. */
+const masCargado = () => Math.max(1, ...gentesConTope().map((p) => activasDe(p.id).length));
+const nTareas = (n) => n + (n === 1 ? ' tarea' : ' tareas');
+const barraSinTope = (n) => h('div', { class: 'mini-bar', role: 'img', 'aria-label': nTareas(n) }, h('i', { style: 'width:' + Math.round(n / masCargado() * 100) + '%' }));
 const estadoCorto = (t) => trabada(t) ? h('span', { class: 'pill p-bad' }, 'Trabada') : vencida(t) ? h('span', { class: 'pill p-bad' }, 'Vencida') : estadoPill(t.estado);
 const formatoChip = (t) => { const fm = formatoDe(t._fecha ? { f: t } : { t })[0] || ''; return fm ? h('span', { class: 'cc-fmt k-' + claseFormato(fm) }, fm) : null; };
 const barraCarga = (n, tope) => h('div', { class: 'mini-bar', role: 'img', 'aria-label': n + ' de ' + tope }, h('i', { class: n >= tope ? 'bad' : n / tope >= 0.8 ? 'warn' : '', style: 'width:' + Math.min(100, Math.round(n / tope * 100)) + '%' }));
@@ -2060,7 +2076,7 @@ function atencion() {
 }
 function vistaInicio() {
   const items = atencion();
-  const FILTROS = [['todo', 'Todo'], ['revision', 'Para revisar'], ['pide', 'Te piden'], ['vencida', 'Vencidas'], ['quieta', 'Quietas'], ['asignar', 'Por asignar'], ['tope', 'Gente al tope']];
+  const FILTROS = [['todo', 'Todo'], ['revision', 'Para revisar'], ['pide', 'Te piden'], ['vencida', 'Vencidas'], ['quieta', 'Quietas'], ['asignar', 'Por asignar'], ...(TOPES_ACTIVOS ? [['tope', 'Gente al tope']] : [])];
   /* "Por asignar" no filtra la lista: lleva a su tarjeta. Cuenta las tareas de esa tarjeta. */
   if (!FILTROS.some(([id]) => id === ui.iniFiltro) || ui.iniFiltro === 'asignar') ui.iniFiltro = 'todo';
   const pa = tareasPorAsignar();
@@ -2109,6 +2125,7 @@ function vistaInicio() {
   const carga = h('div', { class: 'card', style: 'display:grid;gap:12px' },
     h('div', { class: 'lst-h', style: 'padding:0' }, h('h2', {}, 'Carga del equipo'), h('button', { class: 'link', onclick: () => { ui.eqTab = 'carga'; ir('equipo'); } }, 'Ver todo')),
     ...gentesConTope().map((p) => { const n = activasDe(p.id).length, tope = topeDe(p.id);
+      if (!TOPES_ACTIVOS) return h('div', { style: 'display:grid;gap:4px' }, h('div', { class: 'carga-l' }, h('span', {}, p.nombre), h('b', {}, nTareas(n))), barraSinTope(n));
       return h('div', { style: 'display:grid;gap:4px' }, h('div', { class: 'carga-l' }, h('span', {}, p.nombre), h('b', { class: n >= tope ? 'bad' : '' }, n + ' de ' + tope)), barraCarga(n, tope)); }));
   let reunion = null;
   if (reusListo && !reusBloqueado) {
@@ -2147,6 +2164,7 @@ function vistaLoMio() {
   const carga = conT ? h('div', { class: 'card mio-carga' },
     h('div', { style: 'display:grid;gap:6px;flex:1 1 260px' }, h('div', { class: 'carga-l' }, h('b', {}, 'Tu carga'), h('b', { class: lleno ? 'bad' : '' }, n + ' de ' + tope + ' tareas activas')), barraCarga(n, tope)),
     h('p', { class: lleno ? 'bad' : '' }, lleno ? 'Estás al tope: nadie te puede asignar más hasta que entregues algo. Empezá por lo que vence primero.' : 'Te ' + (tope - n === 1 ? 'queda 1 lugar libre.' : 'quedan ' + (tope - n) + ' lugares libres.'))) : null;
+  const cargaLibre = !TOPES_ACTIVOS && llevaCarga(ui.yo) ? h('div', { class: 'card mio-carga' }, h('div', { class: 'carga-l', style: 'flex:1 1 260px' }, h('b', {}, 'Tu carga'), h('b', {}, nTareas(n) + (n === 1 ? ' activa' : ' activas')))) : null;
   const abiertos = pendientesAbiertos();
   const espero = abiertos.filter((c) => c.de === ui.yo), meEsperan = abiertos.filter((c) => c.para === ui.yo);
   const filaPend = (c, yoPido) => { const t = trabajoPorId(c.tarea);
@@ -2178,7 +2196,7 @@ function vistaLoMio() {
   return h('div', { style: 'display:grid;gap:18px' },
     franjaNovedades(),
     h('div', { class: 'pagehead' }, h('div', {}, h('p', { class: 'kicker' }, fechaLarga()), h('h1', {}, 'Lo tuyo, ' + yo().nombre), h('p', {}, 'Ordenado por fecha de entrega. Cada tarea te dice cuál es el próximo paso.'))),
-    franjaObjetivo(), tarjetaCheckin(), carga, pend,
+    franjaObjetivo(), tarjetaCheckin(), carga || cargaLibre, pend,
     h('div', { class: 'card lst' }, h('div', { class: 'lst-h' }, h('h2', {}, 'Para hacer'), h('small', {}, ts.length ? ts.length + (ts.length === 1 ? ' tarea' : ' tareas') : '')),
       ...(ts.length ? ts.map(filaT) : [h('p', { class: 'it-vacio' }, 'No tenés nada para hacer. Cuando te asignen una tarea, aparece acá con su fecha de entrega.')])));
 }
@@ -2849,7 +2867,7 @@ function vistaEquipo() {
   const seg = h('div', { class: 'seg', style: 'justify-self:start', role: 'tablist', 'aria-label': 'Pestañas' }, ...tabs.map(([id, txt]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'aria-pressed': String(tab === id), onclick: () => { ui.eqTab = id; guardarUi(); render(); } }, txt)));
   const cuerpo = tab === 'balance' ? vistaBalance(true) : tab === 'horas' ? vistaCarga(true) : tab === 'checkins' ? vistaCheckins() : cargaEquipo();
   return h('div', { style: 'display:grid;gap:16px' },
-    cabecera('Equipo y carga', 'Quién tiene cuánto, y cuánto más puede recibir.', esAdmin() && tab === 'carga' ? h('button', { class: 'btn primary', onclick: () => abrirFreelancer(null) }, '+ Freelancer') : null),
+    cabecera('Equipo y carga', TOPES_ACTIVOS ? 'Quién tiene cuánto, y cuánto más puede recibir.' : 'Quién tiene cuánto.', esAdmin() && tab === 'carga' ? h('button', { class: 'btn primary', onclick: () => abrirFreelancer(null) }, '+ Freelancer') : null),
     seg, cuerpo);
 }
 /* Cabecera chica para lo que se muestra adentro de una pestaña. */
@@ -2863,27 +2881,27 @@ function cargaEquipo() {
     const act = activasDe(p.id), tope = topeDe(p.id), n = act.length;
     const cuenta = (e) => act.filter((t) => t.estado === e).length;
     const c = { pedido: cuenta('pedido'), proceso: cuenta('proceso'), revision: cuenta('revision') };
-    const slots = [...['pedido', 'proceso', 'revision'].flatMap((e) => Array.from({ length: c[e] }, () => h('i', { class: 's-' + e }))), ...Array.from({ length: Math.max(0, tope - n) }, () => h('i', { class: 's-libre' }))];
+    const slots = [...['pedido', 'proceso', 'revision'].flatMap((e) => Array.from({ length: c[e] }, () => h('i', { class: 's-' + e }))), ...Array.from({ length: Math.max(0, (TOPES_ACTIVOS ? tope : masCargado()) - n) }, () => h('i', TOPES_ACTIVOS ? { class: 's-libre' } : { style: 'visibility:hidden' }))];
     const libres = tope - n;
-    const est = libres < 0 ? ['bad', 'Pasado del tope (' + n + '/' + tope + ')'] : libres === 0 ? ['bad', 'Al tope (' + n + '/' + tope + ')'] : libres === 1 ? ['warn', 'Le queda 1 lugar'] : ['ok', 'Le quedan ' + libres];
+    const est = !TOPES_ACTIVOS ? ['', nTareas(n) + (n === 1 ? ' activa' : ' activas')] : libres < 0 ? ['bad', 'Pasado del tope (' + n + '/' + tope + ')'] : libres === 0 ? ['bad', 'Al tope (' + n + '/' + tope + ')'] : libres === 1 ? ['warn', 'Le queda 1 lugar'] : ['ok', 'Le quedan ' + libres];
     const sem = trabajos().filter((t) => esDe(t, p.id) && t.entregadaEl && t.entregadaEl >= per.desde && t.entregadaEl <= per.hasta);
     const aTiempo = sem.filter((t) => t.entregadaEl <= t.entrega).length;
     return h('div', { class: 'cg-f' },
       av(p.id),
       h('div', { class: 'cg-n' }, h('b', {}, p.nombre), h('small', {}, p.rol || ((p.especialidad || '') + ' · freelance'))),
       h('div', { class: 'cg-b' },
-        h('div', { class: 'slots', role: 'img', 'aria-label': n + ' activas de ' + tope }, ...slots),
+        h('div', { class: 'slots', role: 'img', 'aria-label': TOPES_ACTIVOS ? n + ' activas de ' + tope : n + ' activas' }, ...slots),
         h('div', { class: 'cg-d' }, h('span', {}, c.pedido + ' sin empezar · ' + c.proceso + ' en proceso · ' + c.revision + ' en revisión'), h('b', { class: est[0] }, est[1]))),
-      h('div', { class: 'cg-t' }, h('span', {}, 'Tope'),
+      h('div', { class: 'cg-t' }, ...(!TOPES_ACTIVOS ? [h('span', {}, 'Sin límite')] : [h('span', {}, 'Tope'),
         admin && !topesBloqueado ? h('button', { class: 'btn small', 'aria-label': 'Bajar tope de ' + p.nombre, disabled: tope <= 1 || null, onclick: () => cambiarTope(p.id, -1) }, '−') : null,
         h('b', {}, tope),
-        admin && !topesBloqueado ? h('button', { class: 'btn small', 'aria-label': 'Subir tope de ' + p.nombre, disabled: tope >= 20 || null, onclick: () => cambiarTope(p.id, 1) }, '+') : null),
+        admin && !topesBloqueado ? h('button', { class: 'btn small', 'aria-label': 'Subir tope de ' + p.nombre, disabled: tope >= 20 || null, onclick: () => cambiarTope(p.id, 1) }, '+') : null])),
       h('div', { class: 'cg-s' }, 'Esta semana: ', h('b', {}, sem.length), sem.length === 1 ? ' entregada' : ' entregadas', sem.length ? ' · ' + Math.round(aTiempo / sem.length * 100) + '% a tiempo' : ''));
   };
   return h('div', { style: 'display:grid;gap:16px' },
-    h('div', { class: 'ayuda' }, 'Cada persona tiene un ', h('b', {}, 'tope de tareas activas'), ' (sin empezar + en proceso + en revisión). Al llegar al tope ', h('b', {}, 'no se le puede asignar nada más'), ' hasta que entregue algo.' + (admin ? ' Ajustá el tope con − y +.' : '')),
-    topesBloqueado && admin ? h('p', { class: 'warnbox', style: 'margin:0' }, 'Los topes todavía no se pueden cambiar: falta la regla de Firebase. Mientras, rige el tope de siempre (5, y 6 para Mica y Agustina).') : null,
-    h('div', { class: 'legend' }, h('span', {}, h('i', { class: 's-pedido' }), 'Sin empezar'), h('span', {}, h('i', { class: 's-proceso' }), 'En proceso'), h('span', {}, h('i', { class: 's-revision' }), 'En revisión'), h('span', {}, h('i', { class: 's-libre' }), 'Libre')),
+    !TOPES_ACTIVOS ? h('div', { class: 'ayuda' }, 'Por ahora ', h('b', {}, 'no hay límite de tareas'), ' por persona: se puede asignar a cualquiera. Mirá cuánto tiene cada uno antes de sumarle algo.') : h('div', { class: 'ayuda' }, 'Cada persona tiene un ', h('b', {}, 'tope de tareas activas'), ' (sin empezar + en proceso + en revisión). Al llegar al tope ', h('b', {}, 'no se le puede asignar nada más'), ' hasta que entregue algo.' + (admin ? ' Ajustá el tope con − y +.' : '')),
+    TOPES_ACTIVOS && topesBloqueado && admin ? h('p', { class: 'warnbox', style: 'margin:0' }, 'Los topes todavía no se pueden cambiar: falta la regla de Firebase. Mientras, rige el tope de siempre (5, y 6 para Mica y Agustina).') : null,
+    h('div', { class: 'legend' }, h('span', {}, h('i', { class: 's-pedido' }), 'Sin empezar'), h('span', {}, h('i', { class: 's-proceso' }), 'En proceso'), h('span', {}, h('i', { class: 's-revision' }), 'En revisión'), TOPES_ACTIVOS ? h('span', {}, h('i', { class: 's-libre' }), 'Libre') : null),
     h('div', { class: 'card cg' }, ...gente.map(filaP)),
     cargaSemanas(),
     h('div', { class: 'card', style: 'display:grid;gap:10px' },
@@ -4556,12 +4574,12 @@ function cargaSemanas() {
   const en = (t, s) => t.entrega >= s.desde && t.entrega <= s.hasta && t.estado !== 'publicado';
   const celda = (ts, tope) => {
     const n = ts.length, hs = Math.round(ts.reduce((a, t) => a + (t.horasEst || 0) / Math.max(1, resps(t).length), 0) * 10) / 10;
-    const cls = !n ? 'cs-0' : n >= tope ? 'cs-bad' : n >= tope - 1 ? 'cs-warn' : 'cs-ok';
+    const cls = !n ? 'cs-0' : !TOPES_ACTIVOS ? '' : n >= tope ? 'cs-bad' : n >= tope - 1 ? 'cs-warn' : 'cs-ok';
     return h('td', { class: 'n ' + cls }, n ? h('b', {}, n) : '—', n ? h('small', {}, ' · ' + String(hs).replace('.', ',') + ' h') : null);
   };
   const etiqueta = (s) => s.k === 0 ? 'Esta semana' : s.k === 1 ? 'La que viene' : 'Del ' + fCorta(s.desde);
   return h('div', { class: 'card', style: 'display:grid;gap:10px' },
-    h('div', {}, h('h2', {}, 'Próximas 4 semanas'), h('p', { class: 'note' }, 'Entregas que tiene cada uno por semana y horas estimadas. En rojo: llega o pasa su tope; en amarillo: le queda un lugar. Sirve para asignar sabiendo quién tiene espacio.')),
+    h('div', {}, h('h2', {}, 'Próximas 4 semanas'), h('p', { class: 'note' }, 'Entregas que tiene cada uno por semana y horas estimadas. ' + (TOPES_ACTIVOS ? 'En rojo: llega o pasa su tope; en amarillo: le queda un lugar. ' : '') + 'Sirve para asignar sabiendo quién tiene espacio.')),
     h('div', { class: 'table-wrap' }, h('table', { class: 'tbl cs' },
       h('thead', {}, h('tr', {}, h('th', {}, 'Persona'), ...semanas.map((s) => h('th', { class: 'n' }, etiqueta(s))))),
       h('tbody', {},

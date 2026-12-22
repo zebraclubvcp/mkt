@@ -63,6 +63,9 @@ dos tablas.
 
 ### Tope de tareas y bloqueo
 
+> **Desde el 22/12/2026 está apagado** (pedido de Manu): sin límite para nadie. Se prende con `TOPES_ACTIVOS = true` en
+> `index.html`. Los topes guardados en `config/equipo` siguen ahí. Lo que sigue describe cómo funciona prendido.
+
 - **Tareas activas** de una persona = tareas donde está entre los responsables (`resps`) y el estado es `pedido`,
   `proceso` o `revision`. Las fechas del calendario no cuentan. Las **Por asignar** tampoco (no son de nadie).
 - **Tope:** el de `config/equipo`; si no hay, **5** para producción y freelancers, **6** para Mica y Agustina.
